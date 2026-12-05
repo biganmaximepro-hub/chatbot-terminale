@@ -179,19 +179,26 @@ def chunk_text(text: str, chunk_size: int = 750, overlap: int = 120) -> List[str
     return chunks
 
 
+def _clean_line_breaks(raw_text: str) -> str:
+    # Recolle les mots coupés par un tiret en fin de ligne
+    dehyphenated = re.sub(r"-\s*\r?\n\s*", "", raw_text)
+    # Normalise les retours à la ligne et espaces multiples
+    return re.sub(r"\s+", " ", dehyphenated).strip()
+
+
 def extract_text_from_upload(uploaded_file) -> str:
     name = uploaded_file.name.lower()
     if name.endswith(".pdf"):
         reader = PdfReader(uploaded_file)
         pages_text: List[str] = []
         for idx, page in enumerate(reader.pages, start=1):
-            txt = page.extract_text() or ""
-            txt = re.sub(r"\s+", " ", txt).strip()
+            raw_page = page.extract_text() or ""
+            txt = _clean_line_breaks(raw_page)
             if txt:
                 pages_text.append(f"[Page {idx}] {txt}")
         return "\n".join(pages_text)
     raw = uploaded_file.read().decode("utf-8", errors="ignore")
-    return re.sub(r"\s+", " ", raw).strip()
+    return _clean_line_breaks(raw)
 
 
 def sanitize_documents(raw_docs: Any) -> List[Dict[str, str]]:
