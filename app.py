@@ -275,3 +275,73 @@ def main() -> None:
         )
         if st.button("Ajouter les fichiers sélectionnés") and uploaded_files:
             existing_ids = {d["id"] for d in st.session_state.documents}
+            added = False
+            for up in uploaded_files:
+                txt = extract_text_from_upload(up)
+                if txt.strip():
+                    base_id = re.sub(r"[^a-zA-Z0-9_-]", "_", up.name)
+                    doc_id = base_id
+                    n = 1
+                    while doc_id in existing_ids:
+                        doc_id = f"{base_id}_{n}"
+                        n += 1
+                    existing_ids.add(doc_id)
+                    st.session_state.documents.append(
+                        {"id": doc_id, "title": up.name, "content": txt}
+                    )
+                    st.session_state.active_doc_ids.append(doc_id)
+                    added = True
+            if added:
+                st.rerun()
+
+        st.divider()
+        if st.button("Réinitialiser les documents de démo"):
+            st.session_state.documents = [dict(d) for d in SAMPLE_DOCS]
+            st.session_state.active_doc_ids = [d["id"] for d in SAMPLE_DOCS]
+            st.rerun()
+
+        if st.button("Effacer la conversation"):
+            st.session_state.messages = []
+            st.rerun()
+
+    st.title("Assistant de révision et d'esprit critique — Terminale")
+    st.caption(
+        f"{len(st.session_state.active_doc_ids)} document(s) actif(s) sur {len(st.session_state.documents)} disponible(s)."
+    )
+
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        if st.button(QUICK_PROMPTS["esprit_critique"]["button"], use_container_width=True):
+            st.session_state.pending_turn = QUICK_PROMPTS["esprit_critique"]
+    with col2:
+        if st.button(QUICK_PROMPTS["comparer_sources"]["button"], use_container_width=True):
+            st.session_state.pending_turn = QUICK_PROMPTS["comparer_sources"]
+    with col3:
+        if st.button(QUICK_PROMPTS["limites_donnees"]["button"], use_container_width=True):
+            st.session_state.pending_turn = QUICK_PROMPTS["limites_donnees"]
+
+    if st.session_state.pending_turn is not None:
+        turn = st.session_state.pending_turn
+        st.session_state.pending_turn = None
+        run_turn(question=turn["question"], mode=turn["mode"])
+        st.rerun()
+
+    for msg in st.session_state.messages:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+            if msg["role"] == "assistant" and msg.get("sources"):
+                with st.expander("Voir les extraits utilisés"):
+                    for idx, src in enumerate(msg["sources"], start=1):
+                        st.markdown(
+                            f"**[Source {idx}] {src['doc_title']}** *(extrait {src['chunk_index']})*"
+                        )
+                        st.write(src["text"])
+
+    typed = st.chat_input("Posez une question sur les documents cochés...")
+    if typed:
+        run_turn(question=typed, mode="standard")
+        st.rerun()
+
+
+if __name__ == "__main__":
+    main()
