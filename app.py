@@ -274,4 +274,4 @@ def main() -> None:
             accept_multiple_files=True,
         )
         if st.button("Ajouter les fichiers sélectionnés") and uploaded_files:
-            existing_ids = {
+            existing_ids = {d["id"] for d in st.session_state.documents}
