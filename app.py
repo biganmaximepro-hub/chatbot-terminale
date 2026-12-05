@@ -387,11 +387,15 @@ def _is_definition_query(query: str) -> bool:
     return any(re.search(pat, norm) for pat in patterns)
 
 
-def _is_transversal_query(query: str, current_theme: str = "") -> bool:
-    if current_theme == ALL_PROGRAM_THEME:
-        return True
+def _is_explicit_transversal_query(query: str) -> bool:
     norm_q = normalize_text(query)
     return any(marker in norm_q for marker in TRANSVERSAL_MARKERS)
+
+
+def _is_transversal_query(query: str, current_theme: str = "") -> bool:
+    if current_theme == ALL_PROGRAM_THEME and _is_explicit_transversal_query(query):
+        return True
+    return _is_explicit_transversal_query(query)
 
 
 def _is_course_doc(item: Dict[str, Any]) -> bool:
@@ -428,13 +432,50 @@ def expand_query(query: str, mode: str = "standard") -> str:
     extra: List[str] = []
     for tok in tokens:
         if tok in SYNONYMS:
-            extra.extend(SYNONYMS[tok])
-    hint = MODE_HINTS.get(mode, "")
-    return f"{norm_q} {' '.join(extra)} {hint}".strip()
+            for syn in SYNONYMS[tok]:
+                syn_norm = normalize_text(syn).strip()
+                if syn_norm and syn_norm not in norm_q:
+                    extra.append(syn_norm)
+    merged_extra = " ".join(dict.fromkeys(extra))
+    return f"{norm_q} {merged_extra}".strip()
+
+
+def _clean_pdf_fragment(text: str) -> str:
+    cleaned = re.sub(r"^\[Page\s+\d+\]\s*", "", text.strip())
+    if re.match(r"^[a-zàâäéèêëîïôöùûüç]{2,}\b", cleaned) and not cleaned.startswith(
+        ("le ", "la ", "les ", "un ", "une ", "des ", "du ", "de ", "en ", "sur ", "dans ")
+    ):
+        first_space = cleaned.find(" ")
+        if 0 < first_space < 15:
+            cleaned = cleaned[first_space + 1 :].lstrip()
+    return cleaned
+
+
+def _looks_like_raw_equation_dump(sentence: str) -> bool:
+    symbols = len(re.findall(r"[=+\-→<>0-9]+", sentence))
+    words = len(re.findall(r"\b[a-zàâäéèêëîïôöùûüç]{3,}\b", sentence.lower()))
+    return symbols >= 6 and words < 10
+
+
+def _query_content_terms(query: str, mode: str = "standard") -> set:
+    expanded = normalize_text(expand_query(query, mode=mode))
+    return {
+        w
+        for w in re.findall(r"[a-z0-9]{3,}", expanded)
+        if w not in STOPWORDS_NOMINAUX and w != "definition"
+    }
+
+
+def _has_real_keyword_match(query: str, text: str, mode: str = "standard") -> bool:
+    q_terms = _query_content_terms(query, mode=mode)
+    if not q_terms:
+        return True
+    t_terms = set(re.findall(r"[a-z0-9]{3,}", normalize_text(text)))
+    return bool(q_terms & t_terms)
 
 
 def _split_clean_sentences(text: str) -> List[str]:
-    cleaned = re.sub(r"\s+", " ", text).strip()
+    cleaned = _clean_pdf_fragment(re.sub(r"\s+", " ", text).strip())
     if not cleaned:
         return []
     protected = re.sub(
@@ -447,34 +488,39 @@ def _split_clean_sentences(text: str) -> List[str]:
     raw_parts = re.split(r"(?<=[.!?])\s+", protected)
     result: List[str] = []
     for part in raw_parts:
-        restored = part.replace("<DOT>", ".").strip()
-        if len(restored) >= 20 and not re.search(r"\s+[.!?]$", restored):
-            if not restored.endswith((".", "!", "?")):
-                restored += "."
-            result.append(restored)
+        restored = _clean_pdf_fragment(part.replace("<DOT>", ".").strip())
+        if len(restored) < 20 or re.search(r"\s+[.!?]$", restored):
+            continue
+        if _looks_like_raw_equation_dump(restored):
+            continue
+        if not restored.endswith((".", "!", "?")):
+            restored += "."
+        result.append(restored)
     return result
 
 
-def _best_sentences(text: str, query: str, mode: str = "standard", max_sentences: int = 1) -> str:
+def _best_sentences(text: str, query: str, mode: str = "standard", max_sentences: int = 2) -> str:
     sentences = _split_clean_sentences(text)
     if not sentences:
-        return re.sub(r"\s+", " ", text).strip()
+        return _clean_pdf_fragment(re.sub(r"\s+", " ", text).strip())
 
-    expanded_norm = normalize_text(expand_query(query, mode=mode))
-    q_words = {w for w in re.findall(r"[a-z0-9]{3,}", expanded_norm)}
+    q_words = _query_content_terms(query, mode=mode)
     if not q_words:
         return " ".join(sentences[:max_sentences])
 
     scored = []
     for idx, s in enumerate(sentences):
-        s_words = {w for w in re.findall(r"[a-z0-9]{3,}", normalize_text(s))}
+        s_words = set(re.findall(r"[a-z0-9]{3,}", normalize_text(s)))
         overlap = len(q_words & s_words)
         scored.append((overlap, -idx, s))
     scored.sort(reverse=True)
 
     chosen = [s for overlap, _, s in scored[:max_sentences] if overlap > 0]
     if not chosen:
-        chosen = sentences[:max_sentences]
+        return ""
+
+    order_map = {s: i for i, s in enumerate(sentences)}
+    chosen.sort(key=lambda s: order_map.get(s, 0))
     return " ".join(chosen)
 
 
@@ -487,13 +533,28 @@ def chunk_text(text: str, chunk_size: int = 750, overlap: int = 120) -> List[str
 
     chunks: List[str] = []
     start = 0
-    step = max(1, chunk_size - overlap)
-    while start < len(cleaned):
-        end = start + chunk_size
+    n = len(cleaned)
+    while start < n:
+        end = min(start + chunk_size, n)
+        if end < n:
+            boundary = max(
+                cleaned.rfind(". ", start + chunk_size // 2, end),
+                cleaned.rfind("! ", start + chunk_size // 2, end),
+                cleaned.rfind("? ", start + chunk_size // 2, end),
+            )
+            if boundary != -1:
+                end = boundary + 1
+            else:
+                space = cleaned.rfind(" ", start + chunk_size // 2, end)
+                if space != -1:
+                    end = space
+
         chunk = cleaned[start:end].strip()
         if chunk:
             chunks.append(chunk)
-        start += step
+        if end >= n:
+            break
+        start = max(start + 1, end - overlap)
     return chunks
 
 
@@ -648,11 +709,12 @@ def retrieve_chunks_cached(
     if not corpus:
         return []
 
-    transversal = _is_transversal_query(query, current_theme=current_theme)
-    effective_k = max(top_k, 3) if transversal else top_k
+    explicit_transversal = _is_explicit_transversal_query(query)
+    diversify_docs = explicit_transversal or (current_theme == ALL_PROGRAM_THEME and mode == "compare")
+    effective_k = max(top_k, 3) if explicit_transversal else top_k
 
     expanded = expand_query(query, mode=mode)
-    q_tokens = {w for w in re.findall(r"[a-z0-9]{4,}", expanded)}
+    q_tokens = {w for w in re.findall(r"[a-z0-9]{3,}", expanded) if w not in STOPWORDS_NOMINAUX}
     texts = tuple(item["norm_text"] for item in corpus)
     sig = _corpus_signature(corpus)
     is_def = _should_show_svt_definition(query)
@@ -661,35 +723,43 @@ def retrieve_chunks_cached(
     q_vec = vectorizer.transform([expanded])
     scores = cosine_similarity(q_vec, matrix).flatten()
 
-    boosted_scores = []
+    candidates: List[Tuple[int, float]] = []
     for idx, base_score in enumerate(scores):
-        item_tokens = set(re.findall(r"[a-z0-9]{4,}", texts[idx]))
-        bonus = 0.05 * len(q_tokens & item_tokens)
+        item_tokens = set(re.findall(r"[a-z0-9]{3,}", texts[idx]))
+        overlap_count = len(q_tokens & item_tokens)
+        bonus = 0.05 * overlap_count
         if is_def and _is_course_doc(corpus[idx]):
             bonus += 0.12
-        boosted_scores.append(float(base_score) + bonus)
+        final_score = float(base_score) + bonus
 
-    ranked_indices = sorted(range(len(corpus)), key=lambda i: boosted_scores[i], reverse=True)
+        has_match = _has_real_keyword_match(query, texts[idx], mode=mode)
+        if has_match or final_score >= 0.12:
+            candidates.append((idx, final_score))
+
+    if not candidates:
+        return []
+
+    candidates.sort(key=lambda pair: pair[1], reverse=True)
 
     selected: List[Dict[str, Any]] = []
     used_docs = set()
-    for idx in ranked_indices:
+    for idx, final_score in candidates:
         doc_id = corpus[idx]["doc_id"]
-        if transversal and doc_id in used_docs:
+        if diversify_docs and doc_id in used_docs:
             continue
-        selected.append(dict(corpus[idx], score=boosted_scores[idx]))
+        selected.append(dict(corpus[idx], score=final_score))
         used_docs.add(doc_id)
-        if len(selected) >= min(effective_k, len(corpus)):
+        if len(selected) >= min(effective_k, len(candidates)):
             break
 
-    if len(selected) < min(effective_k, len(corpus)):
+    if len(selected) < min(effective_k, len(candidates)):
         already_picked = {(s["doc_id"], s["chunk_index"]) for s in selected}
-        for idx in ranked_indices:
+        for idx, final_score in candidates:
             key = (corpus[idx]["doc_id"], corpus[idx]["chunk_index"])
             if key not in already_picked:
-                selected.append(dict(corpus[idx], score=boosted_scores[idx]))
+                selected.append(dict(corpus[idx], score=final_score))
                 already_picked.add(key)
-            if len(selected) >= min(effective_k, len(corpus)):
+            if len(selected) >= min(effective_k, len(candidates)):
                 break
 
     return selected
@@ -717,84 +787,63 @@ def build_structured_response(
     mode: str = "standard",
     current_theme: str = "",
 ) -> Dict[str, Any]:
+    svt_match = lookup_svt_definition(question) if _should_show_svt_definition(question) else None
+    definition_payload = {"term": svt_match[0], "text": svt_match[1]} if svt_match else None
+
     if not retrieved:
+        if definition_payload:
+            return {
+                "definition": definition_payload,
+                "excerpts": [],
+                "prompt_note": "Aucun extrait précis trouvé dans les documents actifs pour compléter cette définition.",
+                "tone": "info",
+            }
         return {
             "definition": None,
             "excerpts": [],
-            "prompt_note": "Aucun passage trouvé dans les documents cochés.",
+            "prompt_note": "Aucun passage pertinent trouvé dans les documents cochés.",
             "tone": "warning",
         }
 
-    top_item = retrieved[0]
-    extrait = _best_sentences(top_item["text"], question, mode=mode, max_sentences=1)
+    excerpts: List[Dict[str, str]] = []
+    limit = 3 if _is_explicit_transversal_query(question) or mode == "compare" else 2
+    for item in retrieved[:limit]:
+        extrait = _best_sentences(item["text"], question, mode=mode, max_sentences=2)
+        if extrait:
+            excerpts.append({"title": item["doc_title"], "text": extrait})
 
-    if mode == "compare" and len(retrieved) > 1:
-        second = _best_sentences(retrieved[1]["text"], question, mode=mode, max_sentences=1)
+    if not excerpts and not definition_payload:
         return {
             "definition": None,
-            "excerpts": [
-                {"title": top_item["doc_title"], "text": extrait},
-                {"title": retrieved[1]["doc_title"], "text": second},
-            ],
-            "prompt_note": "À comparer : quelle différence d'idée ou de priorité voyez-vous entre ces deux passages ?",
-            "tone": "info",
-        }
-    if mode == "data_limits":
-        return {
-            "definition": None,
-            "excerpts": [{"title": top_item["doc_title"], "text": extrait}],
-            "prompt_note": "Limite des chiffres : quel public ou quelle information manque pour généraliser ce résultat ?",
+            "excerpts": [],
+            "prompt_note": "Aucun extrait lisible et pertinent trouvé dans les documents cochés.",
             "tone": "warning",
         }
-    if mode == "critical":
-        return {
-            "definition": None,
-            "excerpts": [{"title": top_item["doc_title"], "text": extrait}],
-            "prompt_note": "Esprit critique : cette phrase énonce-t-elle un fait vérifiable ou un choix / point de vue ?",
-            "tone": "info",
-        }
-    if _is_transversal_query(question, current_theme=current_theme) and len(retrieved) > 1:
-        excerpts = [
-            {
-                "title": item["doc_title"],
-                "text": _best_sentences(item["text"], question, mode=mode, max_sentences=1),
-            }
-            for item in retrieved[:3]
-        ]
-        svt_match = lookup_svt_definition(question)
-        definition_payload = (
-            {"term": svt_match[0], "text": svt_match[1]} if svt_match is not None else None
-        )
-        return {
-            "definition": definition_payload,
-            "excerpts": excerpts,
-            "prompt_note": (
-                "Synthèse transversale : quel fil conducteur ou quelle complémentarité relie ces "
-                "différents extraits du programme de SVT ?"
-            ),
-            "tone": "info",
-        }
-    if _should_show_svt_definition(question):
-        svt_match = lookup_svt_definition(question)
-        if svt_match is not None:
-            term_key, definition_text = svt_match
-            return {
-                "definition": {"term": term_key, "text": definition_text},
-                "excerpts": [{"title": top_item["doc_title"], "text": extrait}],
-                "prompt_note": "À vérifier : comment ce document actif illustre-t-il ou complète-t-il cette notion ?",
-                "tone": "success",
-            }
-        return {
-            "definition": None,
-            "excerpts": [{"title": top_item["doc_title"], "text": extrait}],
-            "prompt_note": "Piste issue du document : cette phrase définit-elle la notion demandée ou décrit-elle seulement un mécanisme associé ?",
-            "tone": "info",
-        }
+
+    if mode == "compare" and len(excerpts) > 1:
+        note = "À comparer : quelle différence d'idée ou de priorité voyez-vous entre ces passages ?"
+        tone = "info"
+    elif mode == "data_limits":
+        note = "Limite des chiffres : quel public ou quelle information manque pour généraliser ce résultat ?"
+        tone = "warning"
+    elif mode == "critical":
+        note = "Esprit critique : ces extraits énoncent-ils des faits vérifiables ou des choix / points de vue ?"
+        tone = "info"
+    elif _is_explicit_transversal_query(question) and len(excerpts) > 1:
+        note = "Synthèse transversale : quel fil conducteur ou quelle complémentarité relie ces extraits ?"
+        tone = "info"
+    elif definition_payload:
+        note = "À vérifier : comment les documents actifs illustrent-ils ou complètent-ils cette notion ?"
+        tone = "success"
+    else:
+        note = "À nuancer : ces extraits couvrent-ils toute la notion demandée ou un seul aspect du document ?"
+        tone = "info"
+
     return {
-        "definition": None,
-        "excerpts": [{"title": top_item["doc_title"], "text": extrait}],
-        "prompt_note": "À nuancer : cet extrait couvre-t-il toute la notion demandée ou un seul aspect du document ?",
-        "tone": "info",
+        "definition": definition_payload,
+        "excerpts": excerpts,
+        "prompt_note": note,
+        "tone": tone,
     }
 
 
