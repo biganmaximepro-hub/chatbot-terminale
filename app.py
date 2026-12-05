@@ -56,7 +56,15 @@ SAMPLE_DOCS: List[Dict[str, str]] = [
     },
 ]
 
+ALL_PROGRAM_THEME = "Tout le programme 📚"
+
 THEMES_SVT: Dict[str, Dict[str, Any]] = {
+    ALL_PROGRAM_THEME: {
+        "banner_bg": "linear-gradient(120deg, #1e293b 0%, #0f766e 55%, #4f46e5 100%)",
+        "tagline": "Vue transversale — tous les chapitres du programme de Terminale SVT réunis.",
+        "image_path": "assets/tout_le_programme.png",
+        "docs": [],
+    },
     "Passé géologique 🪨": {
         "banner_bg": "linear-gradient(120deg, #92400e 0%, #451a03 100%)",
         "tagline": "Le temps et les roches • Les traces du passé mouvementé de la Terre.",
@@ -238,7 +246,7 @@ THEMES_SVT: Dict[str, Dict[str, Any]] = {
     },
 }
 
-DEFAULT_THEME = "Climats de la Terre 🌍"
+DEFAULT_THEME = ALL_PROGRAM_THEME
 
 QUICK_PROMPTS: Dict[str, Dict[str, str]] = {
     "esprit_critique": {
@@ -266,6 +274,18 @@ QUICK_PROMPTS: Dict[str, Dict[str, str]] = {
         "mode": "data_limits",
     },
 }
+
+TRANSVERSAL_MARKERS = (
+    "transversal",
+    "lien entre",
+    "liens entre",
+    "relier",
+    "comparer les chapitres",
+    "tout le programme",
+    "global",
+    "synthese",
+    "synthèse",
+)
 
 LOCAL_IMAGE_CANDIDATES: List[str] = [
     "assets/banner_svt.png",
@@ -362,6 +382,13 @@ def _is_definition_query(query: str) -> bool:
         r"\bcest quoi\b",
     )
     return any(re.search(pat, norm) for pat in patterns)
+
+
+def _is_transversal_query(query: str, current_theme: str = "") -> bool:
+    if current_theme == ALL_PROGRAM_THEME:
+        return True
+    norm_q = normalize_text(query)
+    return any(marker in norm_q for marker in TRANSVERSAL_MARKERS)
 
 
 def _is_course_doc(item: Dict[str, Any]) -> bool:
@@ -488,7 +515,20 @@ def extract_text_from_upload(uploaded_file) -> str:
 
 
 def get_theme_docs(theme_name: str) -> List[Dict[str, str]]:
-    theme = THEMES_SVT.get(theme_name, THEMES_SVT[DEFAULT_THEME])
+    if theme_name == ALL_PROGRAM_THEME:
+        combined: List[Dict[str, str]] = []
+        seen_ids = set()
+        for key, cfg in THEMES_SVT.items():
+            if key == ALL_PROGRAM_THEME:
+                continue
+            for doc in cfg.get("docs", []):
+                doc_id = str(doc.get("id", "")).strip()
+                if doc_id and doc_id not in seen_ids:
+                    seen_ids.add(doc_id)
+                    combined.append(dict(doc))
+        return combined if combined else [dict(d) for d in SAMPLE_DOCS]
+
+    theme = THEMES_SVT.get(theme_name, THEMES_SVT.get(DEFAULT_THEME, {}))
     raw_docs = theme.get("docs", SAMPLE_DOCS)
     return [dict(d) for d in raw_docs]
 
@@ -532,10 +572,14 @@ def retrieve_chunks(
     query: str,
     corpus: List[Dict[str, Any]],
     mode: str = "standard",
-    top_k: int = 2,
+    top_k: int = 3,
+    current_theme: str = "",
 ) -> List[Dict[str, Any]]:
     if not corpus:
         return []
+
+    transversal = _is_transversal_query(query, current_theme=current_theme)
+    effective_k = max(top_k, 3) if transversal else top_k
 
     expanded = expand_query(query, mode=mode)
     q_tokens = {w for w in re.findall(r"[a-z0-9]{4,}", expanded)}
@@ -554,14 +598,37 @@ def retrieve_chunks(
             bonus += 0.12
         boosted_scores.append(float(base_score) + bonus)
 
-    ranked = sorted(range(len(corpus)), key=lambda i: boosted_scores[i], reverse=True)[: min(top_k, len(corpus))]
-    return [dict(corpus[idx], score=boosted_scores[idx]) for idx in ranked]
+    ranked_indices = sorted(range(len(corpus)), key=lambda i: boosted_scores[i], reverse=True)
+
+    selected: List[Dict[str, Any]] = []
+    used_docs = set()
+    for idx in ranked_indices:
+        doc_id = corpus[idx]["doc_id"]
+        if transversal and doc_id in used_docs:
+            continue
+        selected.append(dict(corpus[idx], score=boosted_scores[idx]))
+        used_docs.add(doc_id)
+        if len(selected) >= min(effective_k, len(corpus)):
+            break
+
+    if len(selected) < min(effective_k, len(corpus)):
+        already_picked = {(s["doc_id"], s["chunk_index"]) for s in selected}
+        for idx in ranked_indices:
+            key = (corpus[idx]["doc_id"], corpus[idx]["chunk_index"])
+            if key not in already_picked:
+                selected.append(dict(corpus[idx], score=boosted_scores[idx]))
+                already_picked.add(key)
+            if len(selected) >= min(effective_k, len(corpus)):
+                break
+
+    return selected
 
 
 def build_structured_response(
     question: str,
     retrieved: List[Dict[str, Any]],
     mode: str = "standard",
+    current_theme: str = "",
 ) -> Dict[str, Any]:
     if not retrieved:
         return {
@@ -599,6 +666,27 @@ def build_structured_response(
             "prompt_note": "Esprit critique : cette phrase énonce-t-elle un fait vérifiable ou un choix / point de vue ?",
             "tone": "info",
         }
+    if _is_transversal_query(question, current_theme=current_theme) and len(retrieved) > 1:
+        excerpts = [
+            {
+                "title": item["doc_title"],
+                "text": _best_sentences(item["text"], question, mode=mode, max_sentences=1),
+            }
+            for item in retrieved[:3]
+        ]
+        svt_match = lookup_svt_definition(question)
+        definition_payload = (
+            {"term": svt_match[0], "text": svt_match[1]} if svt_match is not None else None
+        )
+        return {
+            "definition": definition_payload,
+            "excerpts": excerpts,
+            "prompt_note": (
+                "Synthèse transversale : quel fil conducteur ou quelle complémentarité relie ces "
+                "différents extraits du programme de SVT ?"
+            ),
+            "tone": "info",
+        }
     if _should_show_svt_definition(question):
         svt_match = lookup_svt_definition(question)
         if svt_match is not None:
@@ -623,8 +711,13 @@ def build_structured_response(
     }
 
 
-def build_response(question: str, retrieved: List[Dict[str, Any]], mode: str = "standard") -> str:
-    payload = build_structured_response(question, retrieved, mode=mode)
+def build_response(
+    question: str,
+    retrieved: List[Dict[str, Any]],
+    mode: str = "standard",
+    current_theme: str = "",
+) -> str:
+    payload = build_structured_response(question, retrieved, mode=mode, current_theme=current_theme)
     parts: List[str] = []
     if payload.get("definition"):
         d = payload["definition"]
@@ -693,6 +786,7 @@ def init_state() -> None:
 
 def run_turn(question: str, mode: str = "standard") -> None:
     st.session_state.messages.append({"role": "user", "content": question})
+    current_theme = st.session_state.get("theme_name", DEFAULT_THEME)
     corpus = build_corpus(st.session_state.documents, st.session_state.active_doc_ids)
     if not corpus:
         st.session_state.messages.append(
@@ -710,9 +804,9 @@ def run_turn(question: str, mode: str = "standard") -> None:
         )
         return
 
-    retrieved = retrieve_chunks(question, corpus, mode=mode, top_k=2)
-    answer = build_response(question, retrieved, mode=mode)
-    structured = build_structured_response(question, retrieved, mode=mode)
+    retrieved = retrieve_chunks(question, corpus, mode=mode, top_k=3, current_theme=current_theme)
+    answer = build_response(question, retrieved, mode=mode, current_theme=current_theme)
+    structured = build_structured_response(question, retrieved, mode=mode, current_theme=current_theme)
     st.session_state.messages.append(
         {
             "role": "assistant",
@@ -770,7 +864,7 @@ def main() -> None:
         st.session_state.image_path = st.text_input(
             "Image locale (optionnel)",
             value=st.session_state.image_path,
-            placeholder="ex. assets/plantes.png",
+            placeholder="ex. assets/tout_le_programme.png",
         )
 
         st.divider()
@@ -854,6 +948,19 @@ def main() -> None:
     c1.metric("Documents actifs", f"{len(st.session_state.active_doc_ids)} / {len(st.session_state.documents)}")
     c2.metric("Notions SVT prêtes", len(SVT_DEFINITIONS))
 
+    if st.session_state.theme_name == ALL_PROGRAM_THEME:
+        if st.button(
+            "🔗 Question transversale type : lien entre régulation, énergie et adaptation",
+            use_container_width=True,
+        ):
+            st.session_state.pending_turn = {
+                "question": (
+                    "Question transversale : quel lien entre régulation, énergie et adaptation "
+                    "dans les différents chapitres du programme de SVT ?"
+                ),
+                "mode": "standard",
+            }
+
     col1, col2, col3 = st.columns(3)
     with col1:
         if st.button(QUICK_PROMPTS["esprit_critique"]["button"], use_container_width=True):
@@ -885,7 +992,9 @@ def main() -> None:
                         )
                         st.write(src["text"])
 
-    typed = st.chat_input("Pose une question ou tape une notion (ex. 'glycémie', 'le Moho')...")
+    typed = st.chat_input(
+        "Pose une question (ou une question transversale / une notion ex. 'glycémie', 'le Moho')..."
+    )
     if typed:
         run_turn(question=typed, mode="standard")
         st.rerun()
