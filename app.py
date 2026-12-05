@@ -100,6 +100,27 @@ BASE_SYNONYMS: Dict[str, List[str]] = {
     "carbone": ["emissions", "ecologique", "renouvelables", "fossiles"],
 }
 
+STOPWORDS_NOMINAUX = {
+    "le",
+    "la",
+    "les",
+    "un",
+    "une",
+    "des",
+    "du",
+    "de",
+    "d",
+    "l",
+    "au",
+    "aux",
+    "en",
+    "sur",
+    "dans",
+    "pour",
+    "par",
+    "avec",
+}
+
 
 def _merge_synonyms(
     base: Dict[str, List[str]],
@@ -128,6 +149,13 @@ def normalize_text(text: str) -> str:
     return re.sub(r"[^a-z0-9\s]", " ", no_accents)
 
 
+def _strip_nominal_stopwords(query: str) -> Tuple[str, List[str]]:
+    norm = normalize_text(query)
+    raw_tokens = re.findall(r"[a-z0-9]+", norm)
+    filtered = [tok for tok in raw_tokens if tok not in STOPWORDS_NOMINAUX]
+    return " ".join(filtered), filtered
+
+
 def _is_definition_query(query: str) -> bool:
     norm = normalize_text(query).strip()
     patterns = (
@@ -148,15 +176,25 @@ def _is_course_doc(item: Dict[str, Any]) -> bool:
 
 
 def lookup_svt_definition(query: str) -> Optional[Tuple[str, str]]:
-    norm_q = f" {normalize_text(query).strip()} "
-    if not norm_q.strip():
+    cleaned_q, _ = _strip_nominal_stopwords(query)
+    padded_q = f" {cleaned_q} " if cleaned_q else ""
+    if not padded_q.strip():
         return None
     sorted_keys = sorted(SVT_DEFINITIONS.keys(), key=len, reverse=True)
     for key in sorted_keys:
         norm_key = normalize_text(key).strip()
-        if norm_key and f" {norm_key} " in norm_q:
+        if norm_key and f" {norm_key} " in padded_q:
             return norm_key, SVT_DEFINITIONS[key]
     return None
+
+
+def _should_show_svt_definition(query: str) -> bool:
+    if _is_definition_query(query):
+        return True
+    _, tokens = _strip_nominal_stopwords(query)
+    if 1 <= len(tokens) <= 3 and lookup_svt_definition(query) is not None:
+        return True
+    return False
 
 
 def expand_query(query: str, mode: str = "standard") -> str:
@@ -300,7 +338,7 @@ def retrieve_chunks(
     expanded = expand_query(query, mode=mode)
     q_tokens = {w for w in re.findall(r"[a-z0-9]{4,}", expanded)}
     texts = [item["norm_text"] for item in corpus]
-    is_def = _is_definition_query(query)
+    is_def = _should_show_svt_definition(query)
 
     vectorizer = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)
     matrix = vectorizer.fit_transform(texts + [expanded])
@@ -342,7 +380,7 @@ def build_response(question: str, retrieved: List[Dict[str, Any]], mode: str = "
             f"**{top_item['doc_title']} :** {extrait}\n\n"
             "**Esprit critique :** cette phrase énonce-t-elle un fait vérifiable ou un choix / point de vue ?"
         )
-    if _is_definition_query(question):
+    if _should_show_svt_definition(question):
         svt_match = lookup_svt_definition(question)
         if svt_match is not None:
             term_key, definition_text = svt_match
