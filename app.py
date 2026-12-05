@@ -78,12 +78,31 @@ QUICK_PROMPTS: Dict[str, Dict[str, str]] = {
 }
 
 
-def _shorten(text: str, max_chars: int = 220) -> str:
+def _best_sentences(text: str, query: str, max_sentences: int = 2) -> str:
     cleaned = re.sub(r"\s+", " ", text).strip()
-    if len(cleaned) <= max_chars:
+    sentences = [
+        s.strip() if s.strip().endswith((".", "!", "?")) else f"{s.strip()}."
+        for s in re.split(r"(?<=[.!?])\s+", cleaned)
+        if s.strip()
+    ]
+    if not sentences:
         return cleaned
-    cut = cleaned[:max_chars].rsplit(" ", 1)[0].strip()
-    return f"{cut} [...]"
+
+    q_words = {w.lower() for w in re.findall(r"\w{3,}", query)}
+    if not q_words:
+        return " ".join(sentences[:max_sentences])
+
+    scored = []
+    for idx, s in enumerate(sentences):
+        s_words = {w.lower() for w in re.findall(r"\w{3,}", s)}
+        overlap = len(q_words & s_words)
+        scored.append((overlap, -idx, s))
+    scored.sort(reverse=True)
+
+    chosen = [s for overlap, _, s in scored[:max_sentences] if overlap > 0]
+    if not chosen:
+        chosen = sentences[:max_sentences]
+    return " ".join(chosen)
 
 
 def chunk_text(text: str, chunk_size: int = 750, overlap: int = 120) -> List[str]:
@@ -161,27 +180,34 @@ def retrieve_chunks(query: str, corpus: List[Dict[str, Any]], top_k: int = 2) ->
     matrix = vectorizer.fit_transform(texts + [query])
     scores = cosine_similarity(matrix[-1], matrix[:-1]).flatten()
     ranked = scores.argsort()[::-1][: min(top_k, len(corpus))]
-    return [dict(corpus[idx], score=float(scores[idx])) for idx in ranked]
+    return [dict(corpus[idx], score=float(scores[idx])) for idx in ranked if scores[idx] >= 0]
 
 
 def build_response(question: str, retrieved: List[Dict[str, Any]], mode: str = "standard") -> str:
     if not retrieved:
-        return "Aucun passage trouvé dans les documents cochés. Cochez au moins un document."
+        return "Aucun passage trouvé dans les documents cochés."
 
-    lines: List[str] = []
-    for idx, item in enumerate(retrieved, start=1):
-        lines.append(f"**Source {idx} ({item['doc_title']}) :** {_shorten(item['text'], 220)}")
+    top_item = retrieved[0]
+    extrait = _best_sentences(top_item["text"], question, max_sentences=2)
 
-    if mode == "compare":
-        lines.append("**À comparer :** quelle différence d'idée ou de priorité apparaît entre ces extraits ?")
-    elif mode == "data_limits":
-        lines.append("**Limite des chiffres :** quel public ou quel aspect manque pour généraliser ces données ?")
-    elif mode == "critical":
-        lines.append("**Esprit critique :** qu'est-ce qui est un fait ou un chiffre, et qu'est-ce qui reste un point de vue ?")
-    else:
-        lines.append("**À vérifier :** ce passage répond-il directement à votre question ou manque-t-il un contexte ?")
-
-    return "\n\n".join(lines)
+    if mode == "compare" and len(retrieved) > 1:
+        second = _best_sentences(retrieved[1]["text"], question, max_sentences=1)
+        return (
+            f"**{top_item['doc_title']} :** {extrait}\n\n"
+            f"**{retrieved[1]['doc_title']} :** {second}\n\n"
+            "**À comparer :** quelle différence d'idée ou de priorité voyez-vous entre ces deux passages ?"
+        )
+    if mode == "data_limits":
+        return (
+            f"**{top_item['doc_title']} :** {extrait}\n\n"
+            "**Limite des chiffres :** quel public ou quelle information manque pour généraliser ce résultat ?"
+        )
+    if mode == "critical":
+        return (
+            f"**{top_item['doc_title']} :** {extrait}\n\n"
+            "**Esprit critique :** cette phrase énonce-t-elle un fait vérifiable ou un choix / point de vue ?"
+        )
+    return f"**{top_item['doc_title']} :** {extrait}"
 
 
 def init_state() -> None:
@@ -248,74 +274,4 @@ def main() -> None:
             accept_multiple_files=True,
         )
         if st.button("Ajouter les fichiers sélectionnés") and uploaded_files:
-            existing_ids = {d["id"] for d in st.session_state.documents}
-            added = False
-            for up in uploaded_files:
-                txt = extract_text_from_upload(up)
-                if txt.strip():
-                    base_id = re.sub(r"[^a-zA-Z0-9_-]", "_", up.name)
-                    doc_id = base_id
-                    n = 1
-                    while doc_id in existing_ids:
-                        doc_id = f"{base_id}_{n}"
-                        n += 1
-                    existing_ids.add(doc_id)
-                    st.session_state.documents.append(
-                        {"id": doc_id, "title": up.name, "content": txt}
-                    )
-                    st.session_state.active_doc_ids.append(doc_id)
-                    added = True
-            if added:
-                st.rerun()
-
-        st.divider()
-        if st.button("Réinitialiser les documents de démo"):
-            st.session_state.documents = [dict(d) for d in SAMPLE_DOCS]
-            st.session_state.active_doc_ids = [d["id"] for d in SAMPLE_DOCS]
-            st.rerun()
-
-        if st.button("Effacer la conversation"):
-            st.session_state.messages = []
-            st.rerun()
-
-    st.title("Assistant de révision et d'esprit critique — Terminale")
-    st.caption(
-        f"{len(st.session_state.active_doc_ids)} document(s) actif(s) sur {len(st.session_state.documents)} disponible(s)."
-    )
-
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        if st.button(QUICK_PROMPTS["esprit_critique"]["button"], use_container_width=True):
-            st.session_state.pending_turn = QUICK_PROMPTS["esprit_critique"]
-    with col2:
-        if st.button(QUICK_PROMPTS["comparer_sources"]["button"], use_container_width=True):
-            st.session_state.pending_turn = QUICK_PROMPTS["comparer_sources"]
-    with col3:
-        if st.button(QUICK_PROMPTS["limites_donnees"]["button"], use_container_width=True):
-            st.session_state.pending_turn = QUICK_PROMPTS["limites_donnees"]
-
-    if st.session_state.pending_turn is not None:
-        turn = st.session_state.pending_turn
-        st.session_state.pending_turn = None
-        run_turn(question=turn["question"], mode=turn["mode"])
-        st.rerun()
-
-    for msg in st.session_state.messages:
-        with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
-            if msg["role"] == "assistant" and msg.get("sources"):
-                with st.expander("Voir les extraits utilisés"):
-                    for idx, src in enumerate(msg["sources"], start=1):
-                        st.markdown(
-                            f"**[Source {idx}] {src['doc_title']}** *(extrait {src['chunk_index']})*"
-                        )
-                        st.write(src["text"])
-
-    typed = st.chat_input("Posez une question sur les documents cochés...")
-    if typed:
-        run_turn(question=typed, mode="standard")
-        st.rerun()
-
-
-if __name__ == "__main__":
-    main()
+            existing_ids = {
