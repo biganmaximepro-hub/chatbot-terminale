@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 import re
 import unicodedata
@@ -516,7 +517,9 @@ def extract_text_from_upload(uploaded_file) -> str:
     return _clean_line_breaks(raw)
 
 
-def load_startup_files(directory: Path = STARTUP_DOCS_DIR) -> List[Dict[str, str]]:
+@st.cache_data(show_spinner=False)
+def _load_startup_files_cached(dir_path: str) -> List[Dict[str, str]]:
+    directory = Path(dir_path)
     if not directory.exists() or not directory.is_dir():
         return []
 
@@ -552,6 +555,10 @@ def load_startup_files(directory: Path = STARTUP_DOCS_DIR) -> List[Dict[str, str
                 }
             )
     return loaded
+
+
+def load_startup_files(directory: Path = STARTUP_DOCS_DIR) -> List[Dict[str, str]]:
+    return [dict(d) for d in _load_startup_files_cached(str(directory))]
 
 
 def get_theme_docs(theme_name: str, include_startup: bool = False) -> List[Dict[str, str]]:
@@ -616,7 +623,22 @@ def build_corpus(documents: List[Dict[str, str]], active_ids: List[str]) -> List
     return corpus
 
 
-def retrieve_chunks(
+def _corpus_signature(corpus: List[Dict[str, Any]]) -> str:
+    payload = "|".join(
+        f"{item.get('doc_id', '')}:{item.get('chunk_index', '')}:{item.get('norm_text', '')}"
+        for item in corpus
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+@st.cache_resource(show_spinner=False)
+def _build_tfidf_index(corpus_sig: str, texts: Tuple[str, ...]) -> Tuple[TfidfVectorizer, Any]:
+    vectorizer = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)
+    matrix = vectorizer.fit_transform(list(texts))
+    return vectorizer, matrix
+
+
+def retrieve_chunks_cached(
     query: str,
     corpus: List[Dict[str, Any]],
     mode: str = "standard",
@@ -631,12 +653,13 @@ def retrieve_chunks(
 
     expanded = expand_query(query, mode=mode)
     q_tokens = {w for w in re.findall(r"[a-z0-9]{4,}", expanded)}
-    texts = [item["norm_text"] for item in corpus]
+    texts = tuple(item["norm_text"] for item in corpus)
+    sig = _corpus_signature(corpus)
     is_def = _should_show_svt_definition(query)
 
-    vectorizer = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)
-    matrix = vectorizer.fit_transform(texts + [expanded])
-    scores = cosine_similarity(matrix[-1], matrix[:-1]).flatten()
+    vectorizer, matrix = _build_tfidf_index(sig, texts)
+    q_vec = vectorizer.transform([expanded])
+    scores = cosine_similarity(q_vec, matrix).flatten()
 
     boosted_scores = []
     for idx, base_score in enumerate(scores):
@@ -670,6 +693,22 @@ def retrieve_chunks(
                 break
 
     return selected
+
+
+def retrieve_chunks(
+    query: str,
+    corpus: List[Dict[str, Any]],
+    mode: str = "standard",
+    top_k: int = 3,
+    current_theme: str = "",
+) -> List[Dict[str, Any]]:
+    return retrieve_chunks_cached(
+        query=query,
+        corpus=corpus,
+        mode=mode,
+        top_k=top_k,
+        current_theme=current_theme,
+    )
 
 
 def build_structured_response(
@@ -864,7 +903,9 @@ def run_turn(question: str, mode: str = "standard") -> None:
         )
         return
 
-    retrieved = retrieve_chunks(question, corpus, mode=mode, top_k=3, current_theme=current_theme)
+    retrieved = retrieve_chunks_cached(
+        question, corpus, mode=mode, top_k=3, current_theme=current_theme
+    )
     answer = build_response(question, retrieved, mode=mode, current_theme=current_theme)
     structured = build_structured_response(question, retrieved, mode=mode, current_theme=current_theme)
     st.session_state.messages.append(
