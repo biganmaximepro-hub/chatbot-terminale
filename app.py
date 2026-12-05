@@ -1,10 +1,12 @@
 import re
 import unicodedata
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Tuple
 import streamlit as st
 from pypdf import PdfReader
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+
+from svt_lexique import SVT_DEFINITIONS, SVT_SYNONYMS
 
 
 SAMPLE_DOCS: List[Dict[str, str]] = [
@@ -81,7 +83,7 @@ QUICK_PROMPTS: Dict[str, Dict[str, str]] = {
     },
 }
 
-SYNONYMS: Dict[str, List[str]] = {
+BASE_SYNONYMS: Dict[str, List[str]] = {
     "voiture": ["automobile", "conducteur", "passager", "mobilite"],
     "bus": ["transports", "commun", "collectifs", "mobilite"],
     "velo": ["marche", "mobilite", "douces"],
@@ -97,6 +99,20 @@ SYNONYMS: Dict[str, List[str]] = {
     "climat": ["ecologique", "emissions", "renouvelables", "transition"],
     "carbone": ["emissions", "ecologique", "renouvelables", "fossiles"],
 }
+
+
+def _merge_synonyms(
+    base: Dict[str, List[str]],
+    extra: Dict[str, List[str]],
+) -> Dict[str, List[str]]:
+    merged: Dict[str, List[str]] = {k: list(dict.fromkeys(v)) for k, v in base.items()}
+    for key, vals in extra.items():
+        current = merged.get(key, [])
+        merged[key] = list(dict.fromkeys(current + vals))
+    return merged
+
+
+SYNONYMS: Dict[str, List[str]] = _merge_synonyms(BASE_SYNONYMS, SVT_SYNONYMS)
 
 MODE_HINTS: Dict[str, str] = {
     "critical": "fait point de vue nuance limite manque",
@@ -129,6 +145,18 @@ def _is_course_doc(item: Dict[str, Any]) -> bool:
     doc_id = normalize_text(str(item.get("doc_id", "")))
     doc_title = normalize_text(str(item.get("doc_title", "")))
     return doc_id.startswith("cours_") or "cours" in doc_title.split()
+
+
+def lookup_svt_definition(query: str) -> Optional[Tuple[str, str]]:
+    norm_q = f" {normalize_text(query).strip()} "
+    if not norm_q.strip():
+        return None
+    sorted_keys = sorted(SVT_DEFINITIONS.keys(), key=len, reverse=True)
+    for key in sorted_keys:
+        norm_key = normalize_text(key).strip()
+        if norm_key and f" {norm_key} " in norm_q:
+            return norm_key, SVT_DEFINITIONS[key]
+    return None
 
 
 def expand_query(query: str, mode: str = "standard") -> str:
@@ -315,6 +343,14 @@ def build_response(question: str, retrieved: List[Dict[str, Any]], mode: str = "
             "**Esprit critique :** cette phrase énonce-t-elle un fait vérifiable ou un choix / point de vue ?"
         )
     if _is_definition_query(question):
+        svt_match = lookup_svt_definition(question)
+        if svt_match is not None:
+            term_key, definition_text = svt_match
+            return (
+                f"**Définition SVT ({term_key}) :** {definition_text}\n\n"
+                f"**Passage proche dans {top_item['doc_title']} :** {extrait}\n\n"
+                "**À vérifier :** comment ce document actif illustre-t-il ou complète-t-il cette notion ?"
+            )
         return (
             f"**{top_item['doc_title']} :** {extrait}\n\n"
             "**Piste issue du document :** cette phrase définit-elle la notion demandée ou décrit-elle seulement un mécanisme associé ?"
