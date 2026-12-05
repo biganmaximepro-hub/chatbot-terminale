@@ -257,3 +257,235 @@ SVT_SYNONYMS: Dict[str, List[str]] = {
     "climat": ["effet de serre", "albedo", "co2", "gaz a effet de serre", "paleoclimat"],
     "serre": ["effet de serre", "co2", "methane", "infrarouge", "atmosphere"],
 }
+# --- Bloc complémentaire Terminale spécialité SVT ---
+SVT_DEFINITIONS_TERMINALE: dict[str, str] = {
+    # Génétique et expression du génome
+    "epigenetique": (
+        "L'épigénétique désigne l'étude des mécanismes modifiant l'expression des "
+        "gènes de façon réversible et transmissible au cours des divisions cellulaires, "
+        "sans changer la séquence d'ADN."
+    ),
+    "methylation de l adn": (
+        "La méthylation de l'ADN est l'ajout de groupements méthyle sur certains "
+        "nucléotides, souvent associé à une compaction de la chromatine et à une "
+        "diminution de la transcription du gène concerné."
+    ),
+    "epissage alternatif": (
+        "L'épissage alternatif est l'assemblage sélectif de différents exons d'un "
+        "même pré-ARNm, permettant de produire plusieurs protéines distinctes à "
+        "partir d'un seul gène."
+    ),
+    "speciation": (
+        "La spéciation est le processus évolutif conduisant à l'apparition de "
+        "nouvelles espèces à partir d'une population ancestrale, souvent par "
+        "isolement géographique ou reproductif."
+    ),
+
+    # Géologie continentale et paléoclimats
+    "moho": (
+        "Le Moho (discontinuité de Mohorovičić) est la limite séparant la croûte "
+        "terrestre (continentale ou océanique) du manteau supérieur, repérée par "
+        "une augmentation brutale de la vitesse des ondes sismiques."
+    ),
+    "isostasie": (
+        "L'isostasie est l'équilibre mécanique entre la lithosphère rigide et "
+        "l'asthénosphère sous-jacente : plus une charge en surface (chaîne de "
+        "montagnes ou calotte glaciaire) est importante, plus la lithosphère s'enfonce."
+    ),
+    "racine crustale": (
+        "La racine crustale est l'épaississement de la croûte continentale en "
+        "profondeur sous une chaîne de montagnes, compensant en partie le relief "
+        "en surface par équilibre isostatique."
+    ),
+    "collision continentale": (
+        "La collision continentale est l'affrontement de deux plaques portant de "
+        "la croûte continentale après fermeture d'un domaine océanique, entraînant "
+        "épaississement crustal, plis, failles inverses et relief montagneux."
+    ),
+    "delta 18o": (
+        "Le delta 18O (δ18O) mesure l'écart du rapport isotopique 18O/16O d'un "
+        "échantillon (glace ou carbonate marin) par rapport à un standard, utilisé "
+        "pour reconstituer les variations climatiques passées."
+    ),
+    "cycle de milankovitch": (
+        "Les cycles de Milankovitch sont des variations périodiques des paramètres "
+        "orbitaux de la Terre (excentricité, obliquité, précession) qui modifient "
+        "la répartition de l'énergie solaire reçue et influencent les cycles "
+        "glaciaires-interglaciaires."
+    ),
+
+    # Régulation physiologique et neuro-immunité
+    "retrocontrole negatif": (
+        "Un rétrocontrôle négatif est un mécanisme de régulation où la variation "
+        "d'un paramètre (ou d'une hormone) déclenche une réponse qui tend à "
+        "réduire cette variation et à ramener le système vers sa valeur d'équilibre."
+    ),
+    "retrocontrole positif": (
+        "Un rétrocontrôle positif est un mécanisme où la variation initiale d'un "
+        "paramètre déclenche une réponse qui amplifie encore cette variation."
+    ),
+    "glycemie": (
+        "La glycémie est la concentration de glucose dans le plasma sanguin, "
+        "maintenue autour d'une valeur de référence (environ 1 g/L à jeun) par "
+        "des mécanismes de régulation hormonale et nerveuse."
+    ),
+    "insuline": (
+        "L'insuline est une hormone hypoglycémiante sécrétée par les cellules bêta "
+        "des îlots de Langerhans du pancréas lorsque la glycémie augmente ; elle "
+        "favorise le stockage du glucose (notamment en glycogène)."
+    ),
+    "glucagon": (
+        "Le glucagon est une hormone hyperglycémiante sécrétée par les cellules "
+        "alpha des îlots de Langerhans du pancréas lorsque la glycémie baisse ; "
+        "il stimule la libération de glucose dans le sang."
+    ),
+    "cmh": (
+        "Le CMH (complexe majeur d'histocompatibilité) regroupe des glycoprotéines "
+        "membranaires propres à chaque individu qui présentent des fragments "
+        "peptidiques aux lymphocytes T."
+    ),
+    "lymphocyte t cytotoxique": (
+        "Un lymphocyte T cytotoxique (LTc, issu des LT8) détruit les cellules "
+        "infectées ou anormales présentant l'antigène reconnu, notamment par "
+        "libération de perforine et de granzymes."
+    ),
+    "plasticite cerebrale": (
+        "La plasticité cérébrale désigne la capacité des réseaux de neurones et "
+        "des synapses à modifier leur organisation et leur efficacité au cours "
+        "de la vie, notamment lors des apprentissages ou après une lésion."
+    ),
+}
+
+SVT_SYNONYMS_TERMINALE: dict[str, list[str]] = {
+    "epigenetique": ["methylation", "chromatine", "histone", "transcription", "expression", "adn"],
+    "epissage": ["epissage alternatif", "exon", "intron", "arn", "proteine"],
+    "moho": ["discontinuite", "croute", "manteau", "ondes sismiques", "lithosphere"],
+    "isostasie": ["racine crustale", "equilibre", "croute", "montagne", "glacier", "asthenosphere"],
+    "collision": ["collision continentale", "orogenese", "faille inverse", "plis", "croute continentale"],
+    "paleoclimat": ["delta 18o", "glace", "carotte", "isotopes", "milankovitch", "glaciation"],
+    "glycemie": ["glucose", "insuline", "glucagon", "pancreas", "glycogene", "sang"],
+    "insuline": ["glycemie", "hypoglycemiante", "pancreas", "glycogene", "foie"],
+    "glucagon": ["glycemie", "hyperglycemiante", "pancreas", "glucose", "foie"],
+    "retrocontrole": ["retrocontrole negatif", "retrocontrole positif", "regulation", "homeostasie", "boucle"],
+    "cmh": ["hla", "lymphocyte t", "antigene", "peptide", "immunite adaptative"],
+    "plasticite": ["plasticite cerebrale", "synapse", "neurone", "apprentissage", "cortex"],
+}
+
+# --- Bloc complémentaire Terminale spécialité SVT ---
+SVT_DEFINITIONS_TERMINALE: dict[str, str] = {
+    # Génétique et expression du génome
+    "epigenetique": (
+        "L'épigénétique désigne l'étude des mécanismes modifiant l'expression des "
+        "gènes de façon réversible et transmissible au cours des divisions cellulaires, "
+        "sans changer la séquence d'ADN."
+    ),
+    "methylation de l adn": (
+        "La méthylation de l'ADN est l'ajout de groupements méthyle sur certains "
+        "nucléotides, souvent associé à une compaction de la chromatine et à une "
+        "diminution de la transcription du gène concerné."
+    ),
+    "epissage alternatif": (
+        "L'épissage alternatif est l'assemblage sélectif de différents exons d'un "
+        "même pré-ARNm, permettant de produire plusieurs protéines distinctes à "
+        "partir d'un seul gène."
+    ),
+    "speciation": (
+        "La spéciation est le processus évolutif conduisant à l'apparition de "
+        "nouvelles espèces à partir d'une population ancestrale, souvent par "
+        "isolement géographique ou reproductif."
+    ),
+
+    # Géologie continentale et paléoclimats
+    "moho": (
+        "Le Moho (discontinuité de Mohorovičić) est la limite séparant la croûte "
+        "terrestre (continentale ou océanique) du manteau supérieur, repérée par "
+        "une augmentation brutale de la vitesse des ondes sismiques."
+    ),
+    "isostasie": (
+        "L'isostasie est l'équilibre mécanique entre la lithosphère rigide et "
+        "l'asthénosphère sous-jacente : plus une charge en surface (chaîne de "
+        "montagnes ou calotte glaciaire) est importante, plus la lithosphère s'enfonce."
+    ),
+    "racine crustale": (
+        "La racine crustale est l'épaississement de la croûte continentale en "
+        "profondeur sous une chaîne de montagnes, compensant en partie le relief "
+        "en surface par équilibre isostatique."
+    ),
+    "collision continentale": (
+        "La collision continentale est l'affrontement de deux plaques portant de "
+        "la croûte continentale après fermeture d'un domaine océanique, entraînant "
+        "épaississement crustal, plis, failles inverses et relief montagneux."
+    ),
+    "delta 18o": (
+        "Le delta 18O (δ18O) mesure l'écart du rapport isotopique 18O/16O d'un "
+        "échantillon (glace ou carbonate marin) par rapport à un standard, utilisé "
+        "pour reconstituer les variations climatiques passées."
+    ),
+    "cycle de milankovitch": (
+        "Les cycles de Milankovitch sont des variations périodiques des paramètres "
+        "orbitaux de la Terre (excentricité, obliquité, précession) qui modifient "
+        "la répartition de l'énergie solaire reçue et influencent les cycles "
+        "glaciaires-interglaciaires."
+    ),
+
+    # Régulation physiologique et neuro-immunité
+    "retrocontrole negatif": (
+        "Un rétrocontrôle négatif est un mécanisme de régulation où la variation "
+        "d'un paramètre (ou d'une hormone) déclenche une réponse qui tend à "
+        "réduire cette variation et à ramener le système vers sa valeur d'équilibre."
+    ),
+    "retrocontrole positif": (
+        "Un rétrocontrôle positif est un mécanisme où la variation initiale d'un "
+        "paramètre déclenche une réponse qui amplifie encore cette variation."
+    ),
+    "glycemie": (
+        "La glycémie est la concentration de glucose dans le plasma sanguin, "
+        "maintenue autour d'une valeur de référence (environ 1 g/L à jeun) par "
+        "des mécanismes de régulation hormonale et nerveuse."
+    ),
+    "insuline": (
+        "L'insuline est une hormone hypoglycémiante sécrétée par les cellules bêta "
+        "des îlots de Langerhans du pancréas lorsque la glycémie augmente ; elle "
+        "favorise le stockage du glucose (notamment en glycogène)."
+    ),
+    "glucagon": (
+        "Le glucagon est une hormone hyperglycémiante sécrétée par les cellules "
+        "alpha des îlots de Langerhans du pancréas lorsque la glycémie baisse ; "
+        "il stimule la libération de glucose dans le sang."
+    ),
+    "cmh": (
+        "Le CMH (complexe majeur d'histocompatibilité) regroupe des glycoprotéines "
+        "membranaires propres à chaque individu qui présentent des fragments "
+        "peptidiques aux lymphocytes T."
+    ),
+    "lymphocyte t cytotoxique": (
+        "Un lymphocyte T cytotoxique (LTc, issu des LT8) détruit les cellules "
+        "infectées ou anormales présentant l'antigène reconnu, notamment par "
+        "libération de perforine et de granzymes."
+    ),
+    "plasticite cerebrale": (
+        "La plasticité cérébrale désigne la capacité des réseaux de neurones et "
+        "des synapses à modifier leur organisation et leur efficacité au cours "
+        "de la vie, notamment lors des apprentissages ou après une lésion."
+    ),
+}
+
+SVT_SYNONYMS_TERMINALE: dict[str, list[str]] = {
+    "epigenetique": ["methylation", "chromatine", "histone", "transcription", "expression", "adn"],
+    "epissage": ["epissage alternatif", "exon", "intron", "arn", "proteine"],
+    "moho": ["discontinuite", "croute", "manteau", "ondes sismiques", "lithosphere"],
+    "isostasie": ["racine crustale", "equilibre", "croute", "montagne", "glacier", "asthenosphere"],
+    "collision": ["collision continentale", "orogenese", "faille inverse", "plis", "croute continentale"],
+    "paleoclimat": ["delta 18o", "glace", "carotte", "isotopes", "milankovitch", "glaciation"],
+    "glycemie": ["glucose", "insuline", "glucagon", "pancreas", "glycogene", "sang"],
+    "insuline": ["glycemie", "hypoglycemiante", "pancreas", "glycogene", "foie"],
+    "glucagon": ["glycemie", "hyperglycemiante", "pancreas", "glucose", "foie"],
+    "retrocontrole": ["retrocontrole negatif", "retrocontrole positif", "regulation", "homeostasie", "boucle"],
+    "cmh": ["hla", "lymphocyte t", "antigene", "peptide", "immunite adaptative"],
+    "plasticite": ["plasticite cerebrale", "synapse", "neurone", "apprentissage", "cortex"],
+}
+
+SVT_DEFINITIONS.update(SVT_DEFINITIONS_TERMINALE)
+for _k, _v in SVT_SYNONYMS_TERMINALE.items():
+    existing = SVT_SYNONYMS.get(_k, [])
+    SVT_SYNONYMS[_k] = list(dict.fromkeys(existing + _v))
