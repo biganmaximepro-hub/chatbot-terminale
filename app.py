@@ -12,10 +12,13 @@ SAMPLE_DOCS: List[Dict[str, str]] = [
         "id": "cours_transition",
         "title": "Cours — Transition énergétique et mix électrique",
         "content": (
-            "Un mix électrique combine plusieurs sources de production (hydraulique, nucléaire, "
-            "éolien, solaire, gaz) pour équilibrer en permanence l'offre et la demande. "
-            "L'intermittence de certaines énergies renouvelables nécessite des moyens de pilotage, "
-            "du stockage ou des interconnexions régionales afin d'éviter les ruptures d'approvisionnement."
+            "La transition énergétique vise à faire évoluer le système énergétique, notamment "
+            "le mix électrique, vers moins d'émissions de gaz à effet de serre tout en "
+            "sécurisant l'approvisionnement. Un mix électrique combine plusieurs sources de "
+            "production (hydraulique, nucléaire, éolien, solaire, gaz) pour équilibrer en "
+            "permanence l'offre et la demande. L'intermittence de certaines énergies "
+            "renouvelables nécessite des moyens de pilotage, du stockage ou des "
+            "interconnexions régionales afin d'éviter les ruptures d'approvisionnement."
         ),
     },
     {
@@ -310,6 +313,11 @@ def build_response(question: str, retrieved: List[Dict[str, Any]], mode: str = "
         return (
             f"**{top_item['doc_title']} :** {extrait}\n\n"
             "**Esprit critique :** cette phrase énonce-t-elle un fait vérifiable ou un choix / point de vue ?"
+        )
+    if _is_definition_query(question):
+        return (
+            f"**{top_item['doc_title']} :** {extrait}\n\n"
+            "**Piste issue du document :** cette phrase définit-elle la notion demandée ou décrit-elle seulement un mécanisme associé ?"
         )
     return (
         f"**{top_item['doc_title']} :** {extrait}\n\n"
