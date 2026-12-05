@@ -10,6 +10,8 @@ from sklearn.metrics.pairwise import cosine_similarity
 from svt_lexique import SVT_DEFINITIONS, SVT_SYNONYMS
 
 
+STARTUP_DOCS_DIR = Path("docs_lancement")
+
 SAMPLE_DOCS: List[Dict[str, str]] = [
     {
         "id": "cours_climats_passe_futur",
@@ -514,10 +516,53 @@ def extract_text_from_upload(uploaded_file) -> str:
     return _clean_line_breaks(raw)
 
 
-def get_theme_docs(theme_name: str) -> List[Dict[str, str]]:
+def load_startup_files(directory: Path = STARTUP_DOCS_DIR) -> List[Dict[str, str]]:
+    if not directory.exists() or not directory.is_dir():
+        return []
+
+    loaded: List[Dict[str, str]] = []
+    allowed_exts = {".pdf", ".txt", ".md"}
+    for file_path in sorted(directory.iterdir()):
+        if not file_path.is_file() or file_path.suffix.lower() not in allowed_exts:
+            continue
+        try:
+            if file_path.suffix.lower() == ".pdf":
+                reader = PdfReader(str(file_path))
+                pages: List[str] = []
+                for idx, page in enumerate(reader.pages, start=1):
+                    raw_page = page.extract_text() or ""
+                    txt = _clean_line_breaks(raw_page)
+                    if txt:
+                        pages.append(f"[Page {idx}] {txt}")
+                content = "\n".join(pages)
+            else:
+                content = _clean_line_breaks(
+                    file_path.read_text(encoding="utf-8", errors="ignore")
+                )
+        except Exception:
+            continue
+
+        if content.strip():
+            slug = re.sub(r"[^a-zA-Z0-9_-]", "_", file_path.stem) or f"doc_{len(loaded) + 1}"
+            loaded.append(
+                {
+                    "id": f"startup_{slug}",
+                    "title": f"Fichier — {file_path.name}",
+                    "content": content,
+                }
+            )
+    return loaded
+
+
+def get_theme_docs(theme_name: str, include_startup: bool = False) -> List[Dict[str, str]]:
     if theme_name == ALL_PROGRAM_THEME:
         combined: List[Dict[str, str]] = []
         seen_ids = set()
+        if include_startup:
+            for doc in load_startup_files():
+                if doc["id"] not in seen_ids:
+                    seen_ids.add(doc["id"])
+                    combined.append(doc)
         for key, cfg in THEMES_SVT.items():
             if key == ALL_PROGRAM_THEME:
                 continue
@@ -533,7 +578,10 @@ def get_theme_docs(theme_name: str) -> List[Dict[str, str]]:
     return [dict(d) for d in raw_docs]
 
 
-def sanitize_documents(raw_docs: Any, fallback_docs: Optional[List[Dict[str, str]]] = None) -> List[Dict[str, str]]:
+def sanitize_documents(
+    raw_docs: Any,
+    fallback_docs: Optional[List[Dict[str, str]]] = None,
+) -> List[Dict[str, str]]:
     default_list = fallback_docs if fallback_docs else [dict(d) for d in SAMPLE_DOCS]
     if not isinstance(raw_docs, list):
         return [dict(d) for d in default_list]
@@ -752,7 +800,7 @@ def find_local_image(theme_name: str, custom_path: str = "") -> Optional[Path]:
 
 def apply_theme(theme_name: str, reset_chat: bool = True) -> None:
     chosen = theme_name if theme_name in THEMES_SVT else DEFAULT_THEME
-    theme_docs = get_theme_docs(chosen)
+    theme_docs = get_theme_docs(chosen, include_startup=(chosen == ALL_PROGRAM_THEME))
     st.session_state.theme_name = chosen
     st.session_state.documents = theme_docs
     st.session_state.active_doc_ids = [d["id"] for d in theme_docs]
@@ -764,11 +812,23 @@ def init_state() -> None:
     if "theme_name" not in st.session_state or st.session_state.theme_name not in THEMES_SVT:
         st.session_state.theme_name = DEFAULT_THEME
 
-    theme_docs = get_theme_docs(st.session_state.theme_name)
-    st.session_state.documents = sanitize_documents(
-        st.session_state.get("documents"),
-        fallback_docs=theme_docs,
+    startup_docs = load_startup_files()
+    theme_docs = get_theme_docs(
+        st.session_state.theme_name,
+        include_startup=(st.session_state.theme_name == ALL_PROGRAM_THEME),
     )
+
+    if "documents" not in st.session_state:
+        if startup_docs:
+            st.session_state.documents = startup_docs
+        else:
+            st.session_state.documents = theme_docs
+    else:
+        st.session_state.documents = sanitize_documents(
+            st.session_state.get("documents"),
+            fallback_docs=startup_docs if startup_docs else theme_docs,
+        )
+
     valid_ids = {d["id"] for d in st.session_state.documents}
     raw_active = st.session_state.get("active_doc_ids")
     if not isinstance(raw_active, list):
