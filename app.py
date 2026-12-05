@@ -88,6 +88,11 @@ SYNONYMS: Dict[str, List[str]] = {
     "chiffre": ["pourcentage", "enquete", "resultats", "donnees", "taux"],
     "renouvelable": ["solaire", "eolien", "variables", "hydraulique"],
     "reseau": ["reseaux", "stockage", "effacement", "pilotage", "interconnexions"],
+    "ecologique": ["transition", "emissions", "renouvelables", "solaire", "eolien", "climat"],
+    "definition": ["mix", "electrique", "sources", "production", "transition"],
+    "transition": ["ecologique", "mix", "electrique", "renouvelables", "emissions"],
+    "climat": ["ecologique", "emissions", "renouvelables", "transition"],
+    "carbone": ["emissions", "ecologique", "renouvelables", "fossiles"],
 }
 
 MODE_HINTS: Dict[str, str] = {
@@ -102,6 +107,25 @@ def normalize_text(text: str) -> str:
     nfkd = unicodedata.normalize("NFKD", text.lower())
     no_accents = "".join(ch for ch in nfkd if not unicodedata.combining(ch))
     return re.sub(r"[^a-z0-9\s]", " ", no_accents)
+
+
+def _is_definition_query(query: str) -> bool:
+    norm = normalize_text(query).strip()
+    patterns = (
+        r"\bdefinir\b",
+        r"\bdefinition\b",
+        r"\bqu est ce que\b",
+        r"\bquest ce que\b",
+        r"\bc est quoi\b",
+        r"\bcest quoi\b",
+    )
+    return any(re.search(pat, norm) for pat in patterns)
+
+
+def _is_course_doc(item: Dict[str, Any]) -> bool:
+    doc_id = normalize_text(str(item.get("doc_id", "")))
+    doc_title = normalize_text(str(item.get("doc_title", "")))
+    return doc_id.startswith("cours_") or "cours" in doc_title.split()
 
 
 def expand_query(query: str, mode: str = "standard") -> str:
@@ -130,14 +154,14 @@ def _split_clean_sentences(text: str) -> List[str]:
     result: List[str] = []
     for part in raw_parts:
         restored = part.replace("<DOT>", ".").strip()
-        if len(restored) >= 20:
+        if len(restored) >= 20 and not re.search(r"\s+[.!?]$", restored):
             if not restored.endswith((".", "!", "?")):
                 restored += "."
             result.append(restored)
     return result
 
 
-def _best_sentences(text: str, query: str, mode: str = "standard", max_sentences: int = 2) -> str:
+def _best_sentences(text: str, query: str, mode: str = "standard", max_sentences: int = 1) -> str:
     sentences = _split_clean_sentences(text)
     if not sentences:
         return re.sub(r"\s+", " ", text).strip()
@@ -180,9 +204,7 @@ def chunk_text(text: str, chunk_size: int = 750, overlap: int = 120) -> List[str
 
 
 def _clean_line_breaks(raw_text: str) -> str:
-    # Recolle les mots coupés par un tiret en fin de ligne
     dehyphenated = re.sub(r"-\s*\r?\n\s*", "", raw_text)
-    # Normalise les retours à la ligne et espaces multiples
     return re.sub(r"\s+", " ", dehyphenated).strip()
 
 
@@ -247,6 +269,7 @@ def retrieve_chunks(
     expanded = expand_query(query, mode=mode)
     q_tokens = {w for w in re.findall(r"[a-z0-9]{4,}", expanded)}
     texts = [item["norm_text"] for item in corpus]
+    is_def = _is_definition_query(query)
 
     vectorizer = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)
     matrix = vectorizer.fit_transform(texts + [expanded])
@@ -256,6 +279,8 @@ def retrieve_chunks(
     for idx, base_score in enumerate(scores):
         item_tokens = set(re.findall(r"[a-z0-9]{4,}", texts[idx]))
         bonus = 0.05 * len(q_tokens & item_tokens)
+        if is_def and _is_course_doc(corpus[idx]):
+            bonus += 0.12
         boosted_scores.append(float(base_score) + bonus)
 
     ranked = sorted(range(len(corpus)), key=lambda i: boosted_scores[i], reverse=True)[: min(top_k, len(corpus))]
@@ -267,7 +292,7 @@ def build_response(question: str, retrieved: List[Dict[str, Any]], mode: str = "
         return "Aucun passage trouvé dans les documents cochés."
 
     top_item = retrieved[0]
-    extrait = _best_sentences(top_item["text"], question, mode=mode, max_sentences=2)
+    extrait = _best_sentences(top_item["text"], question, mode=mode, max_sentences=1)
 
     if mode == "compare" and len(retrieved) > 1:
         second = _best_sentences(retrieved[1]["text"], question, mode=mode, max_sentences=1)
@@ -286,7 +311,10 @@ def build_response(question: str, retrieved: List[Dict[str, Any]], mode: str = "
             f"**{top_item['doc_title']} :** {extrait}\n\n"
             "**Esprit critique :** cette phrase énonce-t-elle un fait vérifiable ou un choix / point de vue ?"
         )
-    return f"**{top_item['doc_title']} :** {extrait}"
+    return (
+        f"**{top_item['doc_title']} :** {extrait}\n\n"
+        "**À nuancer :** cet extrait couvre-t-il toute la notion demandée ou un seul aspect du document ?"
+    )
 
 
 def init_state() -> None:
