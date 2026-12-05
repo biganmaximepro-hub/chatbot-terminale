@@ -1,3 +1,4 @@
+from pathlib import Path
 import re
 import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
@@ -82,6 +83,38 @@ QUICK_PROMPTS: Dict[str, Dict[str, str]] = {
         "mode": "data_limits",
     },
 }
+
+AMBIANCES: Dict[str, Dict[str, str]] = {
+    "Labo SVT 🧪": {
+        "banner_bg": "linear-gradient(120deg, #0f766e 0%, #1d4ed8 100%)",
+        "card_bg": "#f0fdfa",
+        "card_border": "#0d9488",
+        "tagline": "Mode exploration active — vérifie toujours le texte source avant de conclure.",
+    },
+    "Néon Sciences ⚡": {
+        "banner_bg": "linear-gradient(120deg, #4f46e5 0%, #9333ea 100%)",
+        "card_bg": "#eef2ff",
+        "card_border": "#4f46e5",
+        "tagline": "Défis & esprit critique — repère les nuances, les limites et les oublis.",
+    },
+    "Campus Nature 🌿": {
+        "banner_bg": "linear-gradient(120deg, #15803d 0%, #0e7490 100%)",
+        "card_bg": "#f0fdf4",
+        "card_border": "#16a34a",
+        "tagline": "Révision posée — croise les définitions SVT avec les documents du chapitre.",
+    },
+}
+
+LOCAL_IMAGE_CANDIDATES: List[str] = [
+    "assets/banner_svt.png",
+    "assets/banniere_svt.png",
+    "assets/illustration.png",
+    "assets/illustration.jpg",
+    "assets/svt.png",
+    "assets/svt.jpg",
+    "banner_svt.png",
+    "illustration.png",
+]
 
 BASE_SYNONYMS: Dict[str, List[str]] = {
     "voiture": ["automobile", "conducteur", "passager", "mobilite"],
@@ -356,47 +389,94 @@ def retrieve_chunks(
     return [dict(corpus[idx], score=boosted_scores[idx]) for idx in ranked]
 
 
-def build_response(question: str, retrieved: List[Dict[str, Any]], mode: str = "standard") -> str:
+def build_structured_response(
+    question: str,
+    retrieved: List[Dict[str, Any]],
+    mode: str = "standard",
+) -> Dict[str, Any]:
     if not retrieved:
-        return "Aucun passage trouvé dans les documents cochés."
+        return {
+            "definition": None,
+            "excerpts": [],
+            "prompt_note": "Aucun passage trouvé dans les documents cochés.",
+            "tone": "warning",
+        }
 
     top_item = retrieved[0]
     extrait = _best_sentences(top_item["text"], question, mode=mode, max_sentences=1)
 
     if mode == "compare" and len(retrieved) > 1:
         second = _best_sentences(retrieved[1]["text"], question, mode=mode, max_sentences=1)
-        return (
-            f"**{top_item['doc_title']} :** {extrait}\n\n"
-            f"**{retrieved[1]['doc_title']} :** {second}\n\n"
-            "**À comparer :** quelle différence d'idée ou de priorité voyez-vous entre ces deux passages ?"
-        )
+        return {
+            "definition": None,
+            "excerpts": [
+                {"title": top_item["doc_title"], "text": extrait},
+                {"title": retrieved[1]["doc_title"], "text": second},
+            ],
+            "prompt_note": "À comparer : quelle différence d'idée ou de priorité voyez-vous entre ces deux passages ?",
+            "tone": "info",
+        }
     if mode == "data_limits":
-        return (
-            f"**{top_item['doc_title']} :** {extrait}\n\n"
-            "**Limite des chiffres :** quel public ou quelle information manque pour généraliser ce résultat ?"
-        )
+        return {
+            "definition": None,
+            "excerpts": [{"title": top_item["doc_title"], "text": extrait}],
+            "prompt_note": "Limite des chiffres : quel public ou quelle information manque pour généraliser ce résultat ?",
+            "tone": "warning",
+        }
     if mode == "critical":
-        return (
-            f"**{top_item['doc_title']} :** {extrait}\n\n"
-            "**Esprit critique :** cette phrase énonce-t-elle un fait vérifiable ou un choix / point de vue ?"
-        )
+        return {
+            "definition": None,
+            "excerpts": [{"title": top_item["doc_title"], "text": extrait}],
+            "prompt_note": "Esprit critique : cette phrase énonce-t-elle un fait vérifiable ou un choix / point de vue ?",
+            "tone": "info",
+        }
     if _should_show_svt_definition(question):
         svt_match = lookup_svt_definition(question)
         if svt_match is not None:
             term_key, definition_text = svt_match
-            return (
-                f"**Définition SVT ({term_key}) :** {definition_text}\n\n"
-                f"**Passage proche dans {top_item['doc_title']} :** {extrait}\n\n"
-                "**À vérifier :** comment ce document actif illustre-t-il ou complète-t-il cette notion ?"
-            )
-        return (
-            f"**{top_item['doc_title']} :** {extrait}\n\n"
-            "**Piste issue du document :** cette phrase définit-elle la notion demandée ou décrit-elle seulement un mécanisme associé ?"
-        )
-    return (
-        f"**{top_item['doc_title']} :** {extrait}\n\n"
-        "**À nuancer :** cet extrait couvre-t-il toute la notion demandée ou un seul aspect du document ?"
-    )
+            return {
+                "definition": {"term": term_key, "text": definition_text},
+                "excerpts": [{"title": top_item["doc_title"], "text": extrait}],
+                "prompt_note": "À vérifier : comment ce document actif illustre-t-il ou complète-t-il cette notion ?",
+                "tone": "success",
+            }
+        return {
+            "definition": None,
+            "excerpts": [{"title": top_item["doc_title"], "text": extrait}],
+            "prompt_note": "Piste issue du document : cette phrase définit-elle la notion demandée ou décrit-elle seulement un mécanisme associé ?",
+            "tone": "info",
+        }
+    return {
+        "definition": None,
+        "excerpts": [{"title": top_item["doc_title"], "text": extrait}],
+        "prompt_note": "À nuancer : cet extrait couvre-t-il toute la notion demandée ou un seul aspect du document ?",
+        "tone": "info",
+    }
+
+
+def build_response(question: str, retrieved: List[Dict[str, Any]], mode: str = "standard") -> str:
+    payload = build_structured_response(question, retrieved, mode=mode)
+    parts: List[str] = []
+    if payload.get("definition"):
+        d = payload["definition"]
+        parts.append(f"**Définition SVT ({d['term']}) :** {d['text']}")
+    for exc in payload.get("excerpts", []):
+        parts.append(f"**{exc['title']} :** {exc['text']}")
+    if payload.get("prompt_note"):
+        parts.append(f"**{payload['prompt_note']}**")
+    return "\n\n".join(parts)
+
+
+def find_local_image(custom_path: str = "") -> Optional[Path]:
+    candidates: List[str] = []
+    if custom_path.strip():
+        candidates.append(custom_path.strip())
+    candidates.extend(LOCAL_IMAGE_CANDIDATES)
+    for rel in candidates:
+        p = Path(rel)
+        if p.exists() and p.is_file():
+            return p
+    return None
 
 
 def init_state() -> None:
@@ -412,6 +492,10 @@ def init_state() -> None:
         st.session_state.messages = []
     if "pending_turn" not in st.session_state:
         st.session_state.pending_turn = None
+    if "ambiance" not in st.session_state or st.session_state.ambiance not in AMBIANCES:
+        st.session_state.ambiance = "Labo SVT 🧪"
+    if "image_path" not in st.session_state:
+        st.session_state.image_path = ""
 
 
 def run_turn(question: str, mode: str = "standard") -> None:
@@ -422,6 +506,12 @@ def run_turn(question: str, mode: str = "standard") -> None:
             {
                 "role": "assistant",
                 "content": "Cochez au moins un document dans la barre latérale gauche avant de lancer une analyse.",
+                "structured": {
+                    "definition": None,
+                    "excerpts": [],
+                    "prompt_note": "Aucun document actif sélectionné.",
+                    "tone": "warning",
+                },
                 "sources": [],
             }
         )
@@ -429,18 +519,63 @@ def run_turn(question: str, mode: str = "standard") -> None:
 
     retrieved = retrieve_chunks(question, corpus, mode=mode, top_k=2)
     answer = build_response(question, retrieved, mode=mode)
-    st.session_state.messages.append({"role": "assistant", "content": answer, "sources": retrieved})
+    structured = build_structured_response(question, retrieved, mode=mode)
+    st.session_state.messages.append(
+        {
+            "role": "assistant",
+            "content": answer,
+            "structured": structured,
+            "sources": retrieved,
+        }
+    )
+
+
+def render_assistant_message(msg: Dict[str, Any]) -> None:
+    structured = msg.get("structured")
+    if not isinstance(structured, dict):
+        st.markdown(msg["content"])
+        return
+
+    definition = structured.get("definition")
+    if isinstance(definition, dict):
+        st.success(f"**🧬 Définition SVT — {definition['term']}** : {definition['text']}")
+
+    for exc in structured.get("excerpts", []):
+        st.markdown(f"**📄 {exc['title']} :** {exc['text']}")
+
+    note = structured.get("prompt_note")
+    tone = structured.get("tone", "info")
+    if note:
+        if tone == "warning":
+            st.warning(f"💡 {note}")
+        elif tone == "success":
+            st.info(f"🔎 {note}")
+        else:
+            st.info(f"💡 {note}")
 
 
 def main() -> None:
     st.set_page_config(
-        page_title="Chatbot Pédagogique — Terminale",
-        page_icon="🎓",
+        page_title="Labo Révision & Esprit Critique — Terminale",
+        page_icon="🧪",
         layout="wide",
     )
     init_state()
 
     with st.sidebar:
+        st.header("🎨 Ambiance & Visuel")
+        st.session_state.ambiance = st.selectbox(
+            "Style d'affichage",
+            options=list(AMBIANCES.keys()),
+            index=list(AMBIANCES.keys()).index(st.session_state.ambiance),
+        )
+        st.session_state.image_path = st.text_input(
+            "Image locale (optionnel)",
+            value=st.session_state.image_path,
+            placeholder="ex. assets/banner_svt.png",
+        )
+
+        st.divider()
         st.header("1. Documents actifs")
         st.caption("Cochez ou décochez les documents pour observer l'effet sur l'analyse.")
 
@@ -493,10 +628,34 @@ def main() -> None:
             st.session_state.messages = []
             st.rerun()
 
-    st.title("Assistant de révision et d'esprit critique — Terminale")
-    st.caption(
-        f"{len(st.session_state.active_doc_ids)} document(s) actif(s) sur {len(st.session_state.documents)} disponible(s)."
+    style = AMBIANCES[st.session_state.ambiance]
+    st.markdown(
+        f"""
+        <div style="
+            background: {style['banner_bg']};
+            color: white;
+            padding: 1.1rem 1.4rem;
+            border-radius: 14px;
+            margin-bottom: 0.9rem;
+        ">
+            <div style="font-size: 1.45rem; font-weight: 700;">
+                🧪 Labo de révision &amp; esprit critique — Terminale
+            </div>
+            <div style="font-size: 0.95rem; opacity: 0.95; margin-top: 0.25rem;">
+                {style['tagline']}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
+
+    local_img = find_local_image(st.session_state.image_path)
+    if local_img is not None:
+        st.image(str(local_img), caption=f"Illustration locale : {local_img.name}", use_container_width=True)
+
+    c1, c2 = st.columns(2)
+    c1.metric("Documents actifs", f"{len(st.session_state.active_doc_ids)} / {len(st.session_state.documents)}")
+    c2.metric("Notions SVT prêtes", len(SVT_DEFINITIONS))
 
     col1, col2, col3 = st.columns(3)
     with col1:
@@ -517,7 +676,10 @@ def main() -> None:
 
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
+            if msg["role"] == "assistant":
+                render_assistant_message(msg)
+            else:
+                st.markdown(msg["content"])
             if msg["role"] == "assistant" and msg.get("sources"):
                 with st.expander("Voir les extraits utilisés"):
                     for idx, src in enumerate(msg["sources"], start=1):
@@ -526,7 +688,7 @@ def main() -> None:
                         )
                         st.write(src["text"])
 
-    typed = st.chat_input("Posez une question sur les documents cochés...")
+    typed = st.chat_input("Pose une question ou tape une notion (ex. 'glycémie', 'le Moho')...")
     if typed:
         run_turn(question=typed, mode="standard")
         st.rerun()
