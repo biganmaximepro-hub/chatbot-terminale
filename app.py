@@ -12,16 +12,15 @@ from svt_lexique import SVT_DEFINITIONS, SVT_SYNONYMS
 
 SAMPLE_DOCS: List[Dict[str, str]] = [
     {
-        "id": "cours_transition",
-        "title": "Cours — Transition énergétique et mix électrique",
+        "id": "cours_climats_passe_futur",
+        "title": "Cours — Variations climatiques passées, conséquences et actions",
         "content": (
-            "La transition énergétique vise à faire évoluer le système énergétique, notamment "
-            "le mix électrique, vers moins d'émissions de gaz à effet de serre tout en "
-            "sécurisant l'approvisionnement. Un mix électrique combine plusieurs sources de "
-            "production (hydraulique, nucléaire, éolien, solaire, gaz) pour équilibrer en "
-            "permanence l'offre et la demande. L'intermittence de certaines énergies "
-            "renouvelables nécessite des moyens de pilotage, du stockage ou des "
-            "interconnexions régionales afin d'éviter les ruptures d'approvisionnement."
+            "La reconstitution des variations climatiques passées repose sur des archives "
+            "naturelles (sédiments, glaces, marqueurs isotopiques et paramètres orbitaux) "
+            "et permet de distinguer variabilité naturelle et forçage anthropique. "
+            "Le réchauffement climatique actuel entraîne des conséquences sur les calottes, "
+            "le niveau marin, la biodiversité et les sociétés, tout en ouvrant des leviers "
+            "d'atténuation et d'adaptation."
         ),
     },
     {
@@ -58,94 +57,188 @@ SAMPLE_DOCS: List[Dict[str, str]] = [
 ]
 
 THEMES_SVT: Dict[str, Dict[str, Any]] = {
-    "Réflexes 🧠": {
-        "banner_bg": "linear-gradient(120deg, #0284c7 0%, #4f46e5 100%)",
-        "tagline": "Neurophysiologie — arc réflexe, fuseau neuromusculaire et codage en fréquence.",
-        "image_path": "assets/reflexes.png",
+    "Passé géologique 🪨": {
+        "banner_bg": "linear-gradient(120deg, #92400e 0%, #451a03 100%)",
+        "tagline": "Le temps et les roches • Les traces du passé mouvementé de la Terre.",
+        "image_path": "assets/passe_geologique.png",
         "docs": [
             {
-                "id": "cours_reflexe_myotatique",
-                "title": "Cours — Le réflexe myotatique",
+                "id": "cours_temps_roches",
+                "title": "Cours — Le temps et les roches",
                 "content": (
-                    "Le réflexe myotatique est la contraction involontaire et rapide d'un muscle "
-                    "en réponse à son propre étirement. Le fuseau neuromusculaire détecte "
-                    "l'étirement et envoie un message nerveux sensitif vers la moelle épinière, "
-                    "qui commande en retour la contraction du muscle étiré."
+                    "La chronologie relative et la radiochronologie permettent d'ordonner et "
+                    "de dater les événements géologiques enregistrés dans les roches et les "
+                    "formations superficielles. Les discontinuités et les fossiles stratigraphiques "
+                    "aident à reconstituer l'enchaînement des phénomènes au cours du temps."
                 ),
             },
             {
-                "id": "exp_codage_pa",
-                "title": "Données — Fréquence des potentiels d'action selon l'étirement",
+                "id": "donnees_traces_passe",
+                "title": "Données — Traces du passé mouvementé de la Terre",
                 "content": (
-                    "Lorsqu'un muscle est soumis à un étirement croissant (faible, moyen, fort), "
-                    "l'amplitude de chaque potentiel d'action reste constante mais la fréquence "
-                    "des potentiels d'action augmente. L'expérience porte sur une préparation "
-                    "isolée en laboratoire et ne montre pas le comportement global du mouvement."
+                    "Les roches sédimentaires, déformations tectoniques et marqueurs géologiques "
+                    "conservent la trace de cycles d'ouverture, de fermeture océanique ou "
+                    "d'érosion. L'interprétation d'un affleurement isolé exige de croiser plusieurs "
+                    "indices avant d'établir une histoire régionale complète."
                 ),
             },
         ],
     },
-    "Génétique 🧬": {
-        "banner_bg": "linear-gradient(120deg, #0d9488 0%, #2563eb 100%)",
-        "tagline": "Génome & expression — allèles, mutations, épissage alternatif et régulation.",
-        "image_path": "assets/genetique.png",
+    "Plantes sauvages à domestiquées 🌸": {
+        "banner_bg": "linear-gradient(120deg, #db2777 0%, #7e22ce 100%)",
+        "tagline": (
+            "Organisation des plantes à fleurs • Productrice de matière organique • "
+            "Reproduction • Domestication."
+        ),
+        "image_path": "assets/plantes.png",
         "docs": [
             {
-                "id": "cours_expression_genes",
-                "title": "Cours — De l'ADN au phénotype et régulation",
+                "id": "cours_plantes_fleurs",
+                "title": "Cours — Organisation, métabolisme et reproduction des plantes à fleurs",
                 "content": (
-                    "Un gène est une séquence d'ADN pouvant exister sous plusieurs allèles. "
-                    "L'expression génétique fait intervenir la transcription, l'épissage "
-                    "alternatif et la traduction, tandis que des mécanismes épigénétiques "
-                    "modulent l'accessibilité de la chromatine sans changer la séquence d'ADN."
+                    "La plante à fleurs présente une organisation adaptée à la vie fixée : "
+                    "système racinaire, tiges et feuilles, circulation des sèves, photosynthèse "
+                    "et mécanismes de reproduction. La domestication sélectionne des caractères "
+                    "d'intérêt agronomique (rendement, absence de dispersion des graines, port)."
                 ),
             },
             {
-                "id": "cas_phenotype",
-                "title": "Étude de cas — Lien génotype, environnement et phénotype",
+                "id": "cas_domestication",
+                "title": "Étude de cas — Sélection et biodiversité cultivée",
                 "content": (
-                    "Deux individus partageant le même allèle peuvent présenter des phénotypes "
-                    "différents selon l'environnement ou les marques épigénétiques. Une analyse "
-                    "sur un seul caractère ne permet pas de conclure sur l'ensemble du génome."
+                    "La domestication modifie la diversité génétique des populations cultivées par "
+                    "rapport aux espèces sauvages apparentées. Un caractère sélectionné pour l'usage "
+                    "humain peut s'accompagner d'une moindre autonomie face aux contraintes du milieu."
                 ),
             },
         ],
     },
-    "Géologie ⛰️": {
-        "banner_bg": "linear-gradient(120deg, #b45309 0%, #7c2d12 100%)",
-        "tagline": "Géologie continentale — Moho, isostasie, racine crustale et collision.",
-        "image_path": "assets/geologie.png",
+    "Système nerveux & mouvement 🧠": {
+        "banner_bg": "linear-gradient(120deg, #0284c7 0%, #3730a3 100%)",
+        "tagline": (
+            "Les réflexes • Cerveau et mouvement volontaire • "
+            "Le cerveau, un organe fragile à préserver."
+        ),
+        "image_path": "assets/systeme_nerveux.png",
         "docs": [
             {
-                "id": "cours_collision_isostasie",
-                "title": "Cours — Collision continentale et équilibre isostatique",
+                "id": "cours_reflexe_volontaire",
+                "title": "Cours — Réflexes, mouvement volontaire et fragilité du cerveau",
                 "content": (
-                    "La collision continentale entraîne un épaississement de la croûte "
-                    "continentale et la formation d'une racine crustale en profondeur. "
-                    "L'isostasie décrit l'équilibre mécanique entre la lithosphère et "
-                    "l'asthénosphère sous-jacente, repéré notamment par la profondeur du Moho."
+                    "Le réflexe myotatique assure une réponse motrice rapide et involontaire "
+                    "impliquant récepteurs sensoriels, fibres nerveuses et moelle épinière, tandis "
+                    "que le mouvement volontaire mobilise les aires motrices corticales et la "
+                    "plasticité cérébrale. Le cerveau reste sensible aux chocs, aux substances "
+                    "psychoactives et aux perturbations de son fonctionnement."
                 ),
             },
             {
-                "id": "donnees_sismiques",
-                "title": "Données — Profil sismique et relief de surface",
+                "id": "donnees_codage_nerveux",
+                "title": "Données — Message nerveux et prévention",
                 "content": (
-                    "Les mesures de vitesses des ondes sismiques permettent de localiser le Moho "
-                    "à plus de 40-50 km sous certaines chaînes récentes. Ces profils ponctuels "
-                    "doivent être croisés avec d'autres mesures pour reconstituer l'histoire complète."
+                    "L'intensité d'une stimulation est codée en fréquence de potentiels d'action "
+                    "et intégrée au niveau des synapses. Les observations expérimentales ou cliniques "
+                    "doivent être replacées dans leur contexte biologique pour éviter les extrapolations."
                 ),
             },
         ],
     },
-    "Climat 🌍": {
+    "Contraction musculaire & énergie 💪": {
+        "banner_bg": "linear-gradient(120deg, #dc2626 0%, #9a3412 100%)",
+        "tagline": (
+            "Cellule musculaire et raccourcissement • Origine de l'ATP • "
+            "Contrôle des flux de glucose."
+        ),
+        "image_path": "assets/contraction_musculaire.png",
+        "docs": [
+            {
+                "id": "cours_muscle_atp_glucose",
+                "title": "Cours — Fibre musculaire, ATP et régulation de la glycémie",
+                "content": (
+                    "La contraction de la cellule musculaire repose sur l'hydrolyse de l'ATP "
+                    "et le glissement des myofilaments. L'ATP est régénéré par différentes voies "
+                    "métaboliques selon l'effort, tandis que la glycémie est régulée par des "
+                    "hormones comme l'insuline et le glucagon pour assurer l'apport en glucose."
+                ),
+            },
+            {
+                "id": "donnees_effort_glycemie",
+                "title": "Données — Besoins énergétiques et flux de glucose",
+                "content": (
+                    "Lors d'un effort physique, la consommation de glucose et d'ATP augmente dans "
+                    "les muscles actifs. Une mesure ponctuelle de glycémie ou de lactate ne résume "
+                    "pas à elle seule l'ensemble des régulations de l'organisme."
+                ),
+            },
+        ],
+    },
+    "Comportements et stress 🩺": {
+        "banner_bg": "linear-gradient(120deg, #7c3aed 0%, #be185d 100%)",
+        "tagline": "L'adaptabilité de l'organisme • L'organisme débordé dans ses capacités d'adaptation.",
+        "image_path": "assets/stress.png",
+        "docs": [
+            {
+                "id": "cours_stress_adaptabilite",
+                "title": "Cours — Adaptation au stress et débordement des capacités",
+                "content": (
+                    "Face à un agent stresseur, l'organisme mobilise des réponses neuro-endocriniennes "
+                    "(adrénaline, glucocorticoïdes comme le cortisol) favorisant l'adaptation à court "
+                    "terme. Lorsque la stimulation est intense ou chronique, ces mécanismes peuvent "
+                    "être débordés et nuire à la santé."
+                ),
+            },
+            {
+                "id": "cas_stress_chronique",
+                "title": "Analyse — Réponse adaptative ou dérégulation durable",
+                "content": (
+                    "La frontière entre adaptation efficace et épuisement dépend de la durée, de "
+                    "l'intensité du stress et du contexte individuel. Les données d'une étude ne "
+                    "permettent pas toujours d'isoler un seul facteur causal."
+                ),
+            },
+        ],
+    },
+    "Génétique et évolution 🧬": {
+        "banner_bg": "linear-gradient(120deg, #0d9488 0%, #1d4ed8 100%)",
+        "tagline": (
+            "Origine du génotype • Accidents de méiose • Transferts horizontaux & endosymbioses • "
+            "Évolution dans les populations • Autres mécanismes."
+        ),
+        "image_path": "assets/genetique_evolution.png",
+        "docs": [
+            {
+                "id": "cours_genetique_evolution",
+                "title": "Cours — Diversification des génomes et évolution des populations",
+                "content": (
+                    "La diversité génétique résulte des brassages de la méiose et de la fécondation, "
+                    "d'accidents génétiques, des mutations, ainsi que de transferts horizontaux ou "
+                    "d'endosymbioses. Au sein des populations, sélection naturelle, dérive génétique "
+                    "et d'autres mécanismes font évoluer les fréquences alléliques."
+                ),
+            },
+            {
+                "id": "cas_evolution_genomes",
+                "title": "Étude de cas — Lecture évolutive de la biodiversité",
+                "content": (
+                    "Comparer des séquences ou des phénotypes permet de retracer des liens de "
+                    "parenté et des mécanismes évolutifs. Une ressemblance superficielle ne suffit "
+                    "pas à prouver une même origine sans analyse rigoureuse."
+                ),
+            },
+        ],
+    },
+    "Climats de la Terre 🌍": {
         "banner_bg": "linear-gradient(120deg, #15803d 0%, #0f766e 100%)",
-        "tagline": "Climat & transition — albédo, effet de serre, paléoclimats et mix énergétique.",
-        "image_path": "assets/climat.png",
+        "tagline": (
+            "Variations climatiques passées • Conséquences du réchauffement climatique "
+            "et possibilités d'actions."
+        ),
+        "image_path": "assets/climats.png",
         "docs": SAMPLE_DOCS,
     },
 }
 
-DEFAULT_THEME = "Climat 🌍"
+DEFAULT_THEME = "Climats de la Terre 🌍"
 
 QUICK_PROMPTS: Dict[str, Dict[str, str]] = {
     "esprit_critique": {
@@ -579,7 +672,10 @@ def init_state() -> None:
         st.session_state.theme_name = DEFAULT_THEME
 
     theme_docs = get_theme_docs(st.session_state.theme_name)
-    st.session_state.documents = sanitize_documents(st.session_state.get("documents"), fallback_docs=theme_docs)
+    st.session_state.documents = sanitize_documents(
+        st.session_state.get("documents"),
+        fallback_docs=theme_docs,
+    )
     valid_ids = {d["id"] for d in st.session_state.documents}
     raw_active = st.session_state.get("active_doc_ids")
     if not isinstance(raw_active, list):
@@ -653,7 +749,7 @@ def render_assistant_message(msg: Dict[str, Any]) -> None:
 
 def main() -> None:
     st.set_page_config(
-        page_title="Labo Révision & Esprit Critique — Terminale",
+        page_title="Labo Révision & Esprit Critique — Terminale SVT",
         page_icon="🧪",
         layout="wide",
     )
@@ -663,7 +759,7 @@ def main() -> None:
         st.header("🎨 Thème & Ambiance")
         theme_options = list(THEMES_SVT.keys())
         selected_theme = st.selectbox(
-            "Chapitre / thème visuel",
+            "Thème du programme (2026-2027)",
             options=theme_options,
             index=theme_options.index(st.session_state.theme_name),
         )
@@ -674,7 +770,7 @@ def main() -> None:
         st.session_state.image_path = st.text_input(
             "Image locale (optionnel)",
             value=st.session_state.image_path,
-            placeholder="ex. assets/reflexes.png",
+            placeholder="ex. assets/plantes.png",
         )
 
         st.divider()
