@@ -78,6 +78,14 @@ QUICK_PROMPTS: Dict[str, Dict[str, str]] = {
 }
 
 
+def _shorten(text: str, max_chars: int = 220) -> str:
+    cleaned = re.sub(r"\s+", " ", text).strip()
+    if len(cleaned) <= max_chars:
+        return cleaned
+    cut = cleaned[:max_chars].rsplit(" ", 1)[0].strip()
+    return f"{cut} [...]"
+
+
 def chunk_text(text: str, chunk_size: int = 750, overlap: int = 120) -> List[str]:
     cleaned = re.sub(r"\s+", " ", text).strip()
     if not cleaned:
@@ -145,7 +153,7 @@ def build_corpus(documents: List[Dict[str, str]], active_ids: List[str]) -> List
     return corpus
 
 
-def retrieve_chunks(query: str, corpus: List[Dict[str, Any]], top_k: int = 4) -> List[Dict[str, Any]]:
+def retrieve_chunks(query: str, corpus: List[Dict[str, Any]], top_k: int = 2) -> List[Dict[str, Any]]:
     if not corpus:
         return []
     texts = [item["text"] for item in corpus]
@@ -158,51 +166,22 @@ def retrieve_chunks(query: str, corpus: List[Dict[str, Any]], top_k: int = 4) ->
 
 def build_response(question: str, retrieved: List[Dict[str, Any]], mode: str = "standard") -> str:
     if not retrieved:
-        return (
-            "Aucun extrait pertinent n'a été trouvé dans les documents cochés. "
-            "Cochez au moins un document dans la barre latérale gauche ou essayez d'autres mots-clés."
-        )
+        return "Aucun passage trouvé dans les documents cochés. Cochez au moins un document."
 
-    by_doc: Dict[str, List[str]] = {}
-    for item in retrieved:
-        title = item["doc_title"]
-        txt = item["text"].strip()
-        if txt not in by_doc.setdefault(title, []):
-            by_doc[title].append(txt)
+    lines: List[str] = []
+    for idx, item in enumerate(retrieved, start=1):
+        lines.append(f"**Source {idx} ({item['doc_title']}) :** {_shorten(item['text'], 220)}")
 
     if mode == "compare":
-        header = "### Mise en parallèle des sources cochées"
-        guide = (
-            "**À comparer en classe :** repérez ce qui converge entre les sources, "
-            "ce qui diverge ou s'oppose, et quel rôle joue chaque document (cours, prise de position, données)."
-        )
+        lines.append("**À comparer :** quelle différence d'idée ou de priorité apparaît entre ces extraits ?")
     elif mode == "data_limits":
-        header = "### Lecture des chiffres et limites des données"
-        guide = (
-            "**Points de vigilance sur les données :** vérifiez le public concerné, "
-            "la taille et le mode de recueil (déclaratif, échantillon local), les variables absentes "
-            "et ce que les chiffres ne permettent pas de généraliser."
-        )
+        lines.append("**Limite des chiffres :** quel public ou quel aspect manque pour généraliser ces données ?")
     elif mode == "critical":
-        header = "### Analyse critique à partir des extraits cochés"
-        guide = (
-            "**Pistes d'esprit critique :** distinguez ce qui est un fait établi ou une donnée "
-            "de ce qui relève d'un argument ou d'une hypothèse, et notez ce que ces extraits ne disent pas."
-        )
+        lines.append("**Esprit critique :** qu'est-ce qui est un fait ou un chiffre, et qu'est-ce qui reste un point de vue ?")
     else:
-        header = "### Repères extraits des documents cochés"
-        guide = (
-            "**Vérification conseillée :** ouvrez *Voir les extraits utilisés* sous cette réponse "
-            "pour contrôler le contexte exact de chaque passage."
-        )
+        lines.append("**À vérifier :** ce passage répond-il directement à votre question ou manque-t-il un contexte ?")
 
-    lines = [header, ""]
-    for idx, (title, passages) in enumerate(by_doc.items(), start=1):
-        merged = " ".join(passages)
-        lines.append(f"- **Source {idx} — {title} :** {merged}")
-
-    lines.extend(["", guide, "", f"*Demande :* {question}"])
-    return "\n".join(lines)
+    return "\n\n".join(lines)
 
 
 def init_state() -> None:
@@ -233,7 +212,7 @@ def run_turn(question: str, mode: str = "standard") -> None:
         )
         return
 
-    retrieved = retrieve_chunks(question, corpus, top_k=4)
+    retrieved = retrieve_chunks(question, corpus, top_k=2)
     answer = build_response(question, retrieved, mode=mode)
     st.session_state.messages.append({"role": "assistant", "content": answer, "sources": retrieved})
 
