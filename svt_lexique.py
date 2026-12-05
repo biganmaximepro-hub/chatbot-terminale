@@ -359,3 +359,229 @@ SVT_SYNONYMS: Dict[str, List[str]] = {
     "climat": ["effet de serre", "albedo", "co2", "gaz a effet de serre", "paleoclimat"],
     "serre": ["effet de serre", "co2", "methane", "infrarouge", "atmosphere"],
 }
+# --- Bloc complémentaire chapitres Terminale SVT (stress, plantes, méiose, temps et roches) ---
+SVT_DEFINITIONS_CHAPITRES: dict[str, str] = {
+    # --- Comportements et stress ---
+    "agent stresseur": (
+        "Un agent stresseur est un stimulus externe ou interne (physique, biologique "
+        "ou psychologique) qui rompt l'équilibre de l'organisme et déclenche une "
+        "réponse d'adaptation."
+    ),
+    "cortisol": (
+        "Le cortisol est une hormone stéroïde (glucocorticoïde) sécrétée par le "
+        "cortex des glandes surrénales lors d'une réponse au stress, mobilisant "
+        "notamment des réserves énergétiques et modulant l'immunité."
+    ),
+    "adrenaline": (
+        "L'adrénaline est une hormone et un neurotransmetteur libéré rapidement lors "
+        "d'un stress aigu (notamment par la médullosurrénale), augmentant le rythme "
+        "cardiaque, la pression artérielle et la mobilisation du glucose."
+    ),
+    "stress chronique": (
+        "Le stress chronique correspond à l'activation prolongée ou répétée des "
+        "mécanismes de réponse au stress, pouvant conduire à un débordement des "
+        "capacités d'adaptation et à des effets délétères sur la santé."
+    ),
+
+    # --- Plantes à fleurs et domestication ---
+    "domestication": (
+        "La domestication est le processus par lequel l'humain sélectionne et cultive "
+        "des plantes (ou des animaux) pour répondre à ses besoins, modifiant leurs "
+        "caractères et souvent leur diversité génétique par rapport aux formes sauvages."
+    ),
+    "selection artificielle": (
+        "La sélection artificielle est le tri des individus reproducteurs opéré par "
+        "l'humain selon des caractères recherchés, faisant évoluer la fréquence des "
+        "allèles au fil des générations."
+    ),
+    "stomate": (
+        "Un stomate est un orifice microscopique bordé de deux cellules de garde, "
+        "principalement présent sur l'épiderme des feuilles, régulant les échanges "
+        "gazeux (CO2, O2) et la transpiration."
+    ),
+    "meristeme": (
+        "Un méristème est un tissu végétal composé de cellules indifférenciées "
+        "capables de se diviser activement, assurant la croissance continue de la "
+        "plante."
+    ),
+
+    # --- Méiose et diversification des génomes ---
+    "anomalie de meiose": (
+        "Une anomalie de méiose est une erreur de répartition des chromosomes "
+        "(non-disjonction en anaphase I ou II) pouvant produire des gamètes avec un "
+        "nombre anormal de chromosomes, à l'origine de caryotypes atypiques."
+    ),
+    "duplication genique": (
+        "La duplication génique est un accident génétique conduisant à l'apparition "
+        "de deux copies d'une séquence d'ADN dans un génome, offrant une source "
+        "d'innovation évolutive (divergence de fonction ou famille multigénique)."
+    ),
+    "transfert horizontal": (
+        "Le transfert horizontal de gènes est le passage direct de matériel génétique "
+        "entre organismes d'une même génération sans filiation verticale classique "
+        "(fréquent chez les procaryotes et observable entre espèces)."
+    ),
+    "polyploidie": (
+        "La polyploïdie désigne l'état d'une cellule ou d'un organisme possédant "
+        "plus de deux lots complets de chromosomes (3n, 4n...), fréquent chez les "
+        "plantes et impliqué dans des spéciations."
+    ),
+
+    # --- Le temps et les roches ---
+    "chronologie relative": (
+        "La chronologie relative consiste à ordonner des événements ou des structures "
+        "géologiques les uns par rapport aux autres (plus ancien / plus récent) grâce "
+        "à des principes comme la superposition, le recoupement ou l'inclusion."
+    ),
+    "radiochronologie": (
+        "La radiochronologie est une méthode de datation absolue fondée sur la "
+        "désintégration radioactive d'un isotope père instable en un isotope fils "
+        "stable à vitesse connue."
+    ),
+    "demi vie": (
+        "La demi-vie (ou période radioactive) est la durée au bout de laquelle la "
+        "moitié des noyaux radioactifs initialement présents dans un échantillon se "
+        "sont désintégrés."
+    ),
+    "discordance": (
+        "Une discordance géologique est une surface d'érosion ou de lacune "
+        "sédimentaire séparant deux ensembles de couches qui n'ont pas la même "
+        "inclinaison ou qui témoignent d'une interruption d'enregistrement."
+    ),
+    "fossile stratigraphique": (
+        "Un fossile stratigraphique est le reste ou la trace d'un organisme ayant "
+        "eu une grande extension géographique mais une courte existence à l'échelle "
+        "des temps géologiques, utile pour corréler des couches."
+    ),
+}
+
+SVT_SYNONYMS_CHAPITRES: dict[str, list[str]] = {
+    "stress": ["agent stresseur", "cortisol", "adrenaline", "stress chronique", "homeostasie"],
+    "cortisol": ["stress", "adrenaline", "surrenale", "hormone", "adaptation"],
+    "adrenaline": ["stress", "cortisol", "cardiaque", "glucose", "urgence"],
+    "domestication": ["selection artificielle", "plante", "cultivee", "sauvage", "biodiversite"],
+    "stomate": ["transpiration", "co2", "dioxygene", "feuille", "photosynthese"],
+    "meristeme": ["croissance", "division", "mitose", "racine", "tige"],
+    "meiose": ["anomalie de meiose", "duplication genique", "polyploidie", "brassage genetique", "chromosome"],
+    "duplication": ["duplication genique", "gene", "famille multigeneique", "evolution", "mutation"],
+    "transfert": ["transfert horizontal", "gene", "bacterie", "endosymbiose", "genome"],
+    "datation": ["chronologie relative", "radiochronologie", "demi vie", "isotope", "roche"],
+    "radiochronologie": ["datation", "demi vie", "isotope", "desintegration", "temps"],
+    "stratigraphie": ["chronologie relative", "discordance", "fossile stratigraphique", "couche", "sedimentaire"],
+}
+
+# --- Bloc complémentaire chapitres Terminale SVT (stress, plantes, méiose, temps et roches) ---
+SVT_DEFINITIONS_CHAPITRES: dict[str, str] = {
+    # --- Comportements et stress ---
+    "agent stresseur": (
+        "Un agent stresseur est un stimulus externe ou interne (physique, biologique "
+        "ou psychologique) qui rompt l'équilibre de l'organisme et déclenche une "
+        "réponse d'adaptation."
+    ),
+    "cortisol": (
+        "Le cortisol est une hormone stéroïde (glucocorticoïde) sécrétée par le "
+        "cortex des glandes surrénales lors d'une réponse au stress, mobilisant "
+        "notamment des réserves énergétiques et modulant l'immunité."
+    ),
+    "adrenaline": (
+        "L'adrénaline est une hormone et un neurotransmetteur libéré rapidement lors "
+        "d'un stress aigu (notamment par la médullosurrénale), augmentant le rythme "
+        "cardiaque, la pression artérielle et la mobilisation du glucose."
+    ),
+    "stress chronique": (
+        "Le stress chronique correspond à l'activation prolongée ou répétée des "
+        "mécanismes de réponse au stress, pouvant conduire à un débordement des "
+        "capacités d'adaptation et à des effets délétères sur la santé."
+    ),
+
+    # --- Plantes à fleurs et domestication ---
+    "domestication": (
+        "La domestication est le processus par lequel l'humain sélectionne et cultive "
+        "des plantes (ou des animaux) pour répondre à ses besoins, modifiant leurs "
+        "caractères et souvent leur diversité génétique par rapport aux formes sauvages."
+    ),
+    "selection artificielle": (
+        "La sélection artificielle est le tri des individus reproducteurs opéré par "
+        "l'humain selon des caractères recherchés, faisant évoluer la fréquence des "
+        "allèles au fil des générations."
+    ),
+    "stomate": (
+        "Un stomate est un orifice microscopique bordé de deux cellules de garde, "
+        "principalement présent sur l'épiderme des feuilles, régulant les échanges "
+        "gazeux (CO2, O2) et la transpiration."
+    ),
+    "meristeme": (
+        "Un méristème est un tissu végétal composé de cellules indifférenciées "
+        "capables de se diviser activement, assurant la croissance continue de la "
+        "plante."
+    ),
+
+    # --- Méiose et diversification des génomes ---
+    "anomalie de meiose": (
+        "Une anomalie de méiose est une erreur de répartition des chromosomes "
+        "(non-disjonction en anaphase I ou II) pouvant produire des gamètes avec un "
+        "nombre anormal de chromosomes, à l'origine de caryotypes atypiques."
+    ),
+    "duplication genique": (
+        "La duplication génique est un accident génétique conduisant à l'apparition "
+        "de deux copies d'une séquence d'ADN dans un génome, offrant une source "
+        "d'innovation évolutive (divergence de fonction ou famille multigénique)."
+    ),
+    "transfert horizontal": (
+        "Le transfert horizontal de gènes est le passage direct de matériel génétique "
+        "entre organismes d'une même génération sans filiation verticale classique "
+        "(fréquent chez les procaryotes et observable entre espèces)."
+    ),
+    "polyploidie": (
+        "La polyploïdie désigne l'état d'une cellule ou d'un organisme possédant "
+        "plus de deux lots complets de chromosomes (3n, 4n...), fréquent chez les "
+        "plantes et impliqué dans des spéciations."
+    ),
+
+    # --- Le temps et les roches ---
+    "chronologie relative": (
+        "La chronologie relative consiste à ordonner des événements ou des structures "
+        "géologiques les uns par rapport aux autres (plus ancien / plus récent) grâce "
+        "à des principes comme la superposition, le recoupement ou l'inclusion."
+    ),
+    "radiochronologie": (
+        "La radiochronologie est une méthode de datation absolue fondée sur la "
+        "désintégration radioactive d'un isotope père instable en un isotope fils "
+        "stable à vitesse connue."
+    ),
+    "demi vie": (
+        "La demi-vie (ou période radioactive) est la durée au bout de laquelle la "
+        "moitié des noyaux radioactifs initialement présents dans un échantillon se "
+        "sont désintégrés."
+    ),
+    "discordance": (
+        "Une discordance géologique est une surface d'érosion ou de lacune "
+        "sédimentaire séparant deux ensembles de couches qui n'ont pas la même "
+        "inclinaison ou qui témoignent d'une interruption d'enregistrement."
+    ),
+    "fossile stratigraphique": (
+        "Un fossile stratigraphique est le reste ou la trace d'un organisme ayant "
+        "eu une grande extension géographique mais une courte existence à l'échelle "
+        "des temps géologiques, utile pour corréler des couches."
+    ),
+}
+
+SVT_SYNONYMS_CHAPITRES: dict[str, list[str]] = {
+    "stress": ["agent stresseur", "cortisol", "adrenaline", "stress chronique", "homeostasie"],
+    "cortisol": ["stress", "adrenaline", "surrenale", "hormone", "adaptation"],
+    "adrenaline": ["stress", "cortisol", "cardiaque", "glucose", "urgence"],
+    "domestication": ["selection artificielle", "plante", "cultivee", "sauvage", "biodiversite"],
+    "stomate": ["transpiration", "co2", "dioxygene", "feuille", "photosynthese"],
+    "meristeme": ["croissance", "division", "mitose", "racine", "tige"],
+    "meiose": ["anomalie de meiose", "duplication genique", "polyploidie", "brassage genetique", "chromosome"],
+    "duplication": ["duplication genique", "gene", "famille multigeneique", "evolution", "mutation"],
+    "transfert": ["transfert horizontal", "gene", "bacterie", "endosymbiose", "genome"],
+    "datation": ["chronologie relative", "radiochronologie", "demi vie", "isotope", "roche"],
+    "radiochronologie": ["datation", "demi vie", "isotope", "desintegration", "temps"],
+    "stratigraphie": ["chronologie relative", "discordance", "fossile stratigraphique", "couche", "sedimentaire"],
+}
+
+SVT_DEFINITIONS.update(SVT_DEFINITIONS_CHAPITRES)
+for _k, _v in SVT_SYNONYMS_CHAPITRES.items():
+    _existing = SVT_SYNONYMS.get(_k, [])
+    SVT_SYNONYMS[_k] = list(dict.fromkeys(_existing + _v))
