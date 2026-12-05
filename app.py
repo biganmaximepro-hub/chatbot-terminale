@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from typing import Any, Dict, List
 import streamlit as st
 from pypdf import PdfReader
@@ -77,8 +78,44 @@ QUICK_PROMPTS: Dict[str, Dict[str, str]] = {
     },
 }
 
+SYNONYMS: Dict[str, List[str]] = {
+    "voiture": ["automobile", "conducteur", "passager", "mobilite"],
+    "bus": ["transports", "commun", "collectifs", "mobilite"],
+    "velo": ["marche", "mobilite", "douces"],
+    "cout": ["couts", "prix", "investissement", "financier"],
+    "panne": ["rupture", "intermittence", "pic", "tension", "pilotage"],
+    "biais": ["echantillon", "enquete", "declarative", "representativite", "limite"],
+    "chiffre": ["pourcentage", "enquete", "resultats", "donnees", "taux"],
+    "renouvelable": ["solaire", "eolien", "variables", "hydraulique"],
+    "reseau": ["reseaux", "stockage", "effacement", "pilotage", "interconnexions"],
+}
 
-def _best_sentences(text: str, query: str, max_sentences: int = 2) -> str:
+MODE_HINTS: Dict[str, str] = {
+    "critical": "fait point de vue nuance limite manque",
+    "compare": "difference point de vue contraire mais cependant",
+    "data_limits": "pourcentage enquete echantillon taux mesure",
+    "standard": "",
+}
+
+
+def normalize_text(text: str) -> str:
+    nfkd = unicodedata.normalize("NFKD", text.lower())
+    no_accents = "".join(ch for ch in nfkd if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9\s]", " ", no_accents)
+
+
+def expand_query(query: str, mode: str = "standard") -> str:
+    norm_q = normalize_text(query)
+    tokens = re.findall(r"[a-z0-9]{2,}", norm_q)
+    extra: List[str] = []
+    for tok in tokens:
+        if tok in SYNONYMS:
+            extra.extend(SYNONYMS[tok])
+    hint = MODE_HINTS.get(mode, "")
+    return f"{norm_q} {' '.join(extra)} {hint}".strip()
+
+
+def _best_sentences(text: str, query: str, mode: str = "standard", max_sentences: int = 2) -> str:
     cleaned = re.sub(r"\s+", " ", text).strip()
     sentences = [
         s.strip() if s.strip().endswith((".", "!", "?")) else f"{s.strip()}."
@@ -88,13 +125,14 @@ def _best_sentences(text: str, query: str, max_sentences: int = 2) -> str:
     if not sentences:
         return cleaned
 
-    q_words = {w.lower() for w in re.findall(r"\w{3,}", query)}
+    expanded_norm = normalize_text(expand_query(query, mode=mode))
+    q_words = {w for w in re.findall(r"[a-z0-9]{3,}", expanded_norm)}
     if not q_words:
         return " ".join(sentences[:max_sentences])
 
     scored = []
     for idx, s in enumerate(sentences):
-        s_words = {w.lower() for w in re.findall(r"\w{3,}", s)}
+        s_words = {w for w in re.findall(r"[a-z0-9]{3,}", normalize_text(s))}
         overlap = len(q_words & s_words)
         scored.append((overlap, -idx, s))
     scored.sort(reverse=True)
@@ -167,20 +205,37 @@ def build_corpus(documents: List[Dict[str, str]], active_ids: List[str]) -> List
                     "doc_title": doc["title"],
                     "chunk_index": i,
                     "text": ch,
+                    "norm_text": normalize_text(ch),
                 }
             )
     return corpus
 
 
-def retrieve_chunks(query: str, corpus: List[Dict[str, Any]], top_k: int = 2) -> List[Dict[str, Any]]:
+def retrieve_chunks(
+    query: str,
+    corpus: List[Dict[str, Any]],
+    mode: str = "standard",
+    top_k: int = 2,
+) -> List[Dict[str, Any]]:
     if not corpus:
         return []
-    texts = [item["text"] for item in corpus]
-    vectorizer = TfidfVectorizer(ngram_range=(1, 2))
-    matrix = vectorizer.fit_transform(texts + [query])
+
+    expanded = expand_query(query, mode=mode)
+    q_tokens = {w for w in re.findall(r"[a-z0-9]{4,}", expanded)}
+    texts = [item["norm_text"] for item in corpus]
+
+    vectorizer = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)
+    matrix = vectorizer.fit_transform(texts + [expanded])
     scores = cosine_similarity(matrix[-1], matrix[:-1]).flatten()
-    ranked = scores.argsort()[::-1][: min(top_k, len(corpus))]
-    return [dict(corpus[idx], score=float(scores[idx])) for idx in ranked if scores[idx] >= 0]
+
+    boosted_scores = []
+    for idx, base_score in enumerate(scores):
+        item_tokens = set(re.findall(r"[a-z0-9]{4,}", texts[idx]))
+        bonus = 0.05 * len(q_tokens & item_tokens)
+        boosted_scores.append(float(base_score) + bonus)
+
+    ranked = sorted(range(len(corpus)), key=lambda i: boosted_scores[i], reverse=True)[: min(top_k, len(corpus))]
+    return [dict(corpus[idx], score=boosted_scores[idx]) for idx in ranked]
 
 
 def build_response(question: str, retrieved: List[Dict[str, Any]], mode: str = "standard") -> str:
@@ -188,10 +243,10 @@ def build_response(question: str, retrieved: List[Dict[str, Any]], mode: str = "
         return "Aucun passage trouvé dans les documents cochés."
 
     top_item = retrieved[0]
-    extrait = _best_sentences(top_item["text"], question, max_sentences=2)
+    extrait = _best_sentences(top_item["text"], question, mode=mode, max_sentences=2)
 
     if mode == "compare" and len(retrieved) > 1:
-        second = _best_sentences(retrieved[1]["text"], question, max_sentences=1)
+        second = _best_sentences(retrieved[1]["text"], question, mode=mode, max_sentences=1)
         return (
             f"**{top_item['doc_title']} :** {extrait}\n\n"
             f"**{retrieved[1]['doc_title']} :** {second}\n\n"
@@ -238,7 +293,7 @@ def run_turn(question: str, mode: str = "standard") -> None:
         )
         return
 
-    retrieved = retrieve_chunks(question, corpus, top_k=2)
+    retrieved = retrieve_chunks(question, corpus, mode=mode, top_k=2)
     answer = build_response(question, retrieved, mode=mode)
     st.session_state.messages.append({"role": "assistant", "content": answer, "sources": retrieved})
 
