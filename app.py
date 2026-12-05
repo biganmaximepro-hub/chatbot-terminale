@@ -115,15 +115,32 @@ def expand_query(query: str, mode: str = "standard") -> str:
     return f"{norm_q} {' '.join(extra)} {hint}".strip()
 
 
-def _best_sentences(text: str, query: str, mode: str = "standard", max_sentences: int = 2) -> str:
+def _split_clean_sentences(text: str) -> List[str]:
     cleaned = re.sub(r"\s+", " ", text).strip()
-    sentences = [
-        s.strip() if s.strip().endswith((".", "!", "?")) else f"{s.strip()}."
-        for s in re.split(r"(?<=[.!?])\s+", cleaned)
-        if s.strip()
-    ]
+    if not cleaned:
+        return []
+    protected = re.sub(
+        r"\b(ex|fig|art|vol|chap|env|dr|mme|mr)\.",
+        r"\1<DOT>",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    protected = re.sub(r"(\d)\.(\d)", r"\1<DOT>\2", protected)
+    raw_parts = re.split(r"(?<=[.!?])\s+", protected)
+    result: List[str] = []
+    for part in raw_parts:
+        restored = part.replace("<DOT>", ".").strip()
+        if len(restored) >= 20:
+            if not restored.endswith((".", "!", "?")):
+                restored += "."
+            result.append(restored)
+    return result
+
+
+def _best_sentences(text: str, query: str, mode: str = "standard", max_sentences: int = 2) -> str:
+    sentences = _split_clean_sentences(text)
     if not sentences:
-        return cleaned
+        return re.sub(r"\s+", " ", text).strip()
 
     expanded_norm = normalize_text(expand_query(query, mode=mode))
     q_words = {w for w in re.findall(r"[a-z0-9]{3,}", expanded_norm)}
