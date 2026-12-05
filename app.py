@@ -790,14 +790,32 @@ def build_structured_response(
     svt_match = lookup_svt_definition(question) if _should_show_svt_definition(question) else None
     definition_payload = {"term": svt_match[0], "text": svt_match[1]} if svt_match else None
 
-    if not retrieved:
-        if definition_payload:
-            return {
-                "definition": definition_payload,
-                "excerpts": [],
-                "prompt_note": "Aucun extrait précis trouvé dans les documents actifs pour compléter cette définition.",
-                "tone": "info",
-            }
+    mots_utiles = {
+        w
+        for w in re.findall(r"[a-z0-9]{3,}", normalize_text(expand_query(question, mode=mode)))
+        if w not in STOPWORDS_NOMINAUX and w != "definition"
+    }
+
+    excerpts: List[Dict[str, str]] = []
+    for item in retrieved:
+        mots_extrait = set(re.findall(r"[a-z0-9]{3,}", normalize_text(item["text"])))
+        if mots_utiles and not (mots_utiles & mots_extrait):
+            continue
+        extrait = _best_sentences(item["text"], question, mode=mode, max_sentences=2)
+        if extrait:
+            excerpts.append({"title": item["doc_title"], "text": extrait})
+        if len(excerpts) >= 2:
+            break
+
+    if definition_payload and not excerpts:
+        return {
+            "definition": definition_payload,
+            "excerpts": [],
+            "prompt_note": "Aucun passage pertinent trouvé dans les documents cochés pour illustrer cette notion.",
+            "tone": "info",
+        }
+
+    if not definition_payload and not excerpts:
         return {
             "definition": None,
             "excerpts": [],
@@ -805,45 +823,11 @@ def build_structured_response(
             "tone": "warning",
         }
 
-    excerpts: List[Dict[str, str]] = []
-    limit = 3 if _is_explicit_transversal_query(question) or mode == "compare" else 2
-    for item in retrieved[:limit]:
-        extrait = _best_sentences(item["text"], question, mode=mode, max_sentences=2)
-        if extrait:
-            excerpts.append({"title": item["doc_title"], "text": extrait})
-
-    if not excerpts and not definition_payload:
-        return {
-            "definition": None,
-            "excerpts": [],
-            "prompt_note": "Aucun extrait lisible et pertinent trouvé dans les documents cochés.",
-            "tone": "warning",
-        }
-
-    if mode == "compare" and len(excerpts) > 1:
-        note = "À comparer : quelle différence d'idée ou de priorité voyez-vous entre ces passages ?"
-        tone = "info"
-    elif mode == "data_limits":
-        note = "Limite des chiffres : quel public ou quelle information manque pour généraliser ce résultat ?"
-        tone = "warning"
-    elif mode == "critical":
-        note = "Esprit critique : ces extraits énoncent-ils des faits vérifiables ou des choix / points de vue ?"
-        tone = "info"
-    elif _is_explicit_transversal_query(question) and len(excerpts) > 1:
-        note = "Synthèse transversale : quel fil conducteur ou quelle complémentarité relie ces extraits ?"
-        tone = "info"
-    elif definition_payload:
-        note = "À vérifier : comment les documents actifs illustrent-ils ou complètent-ils cette notion ?"
-        tone = "success"
-    else:
-        note = "À nuancer : ces extraits couvrent-ils toute la notion demandée ou un seul aspect du document ?"
-        tone = "info"
-
     return {
         "definition": definition_payload,
         "excerpts": excerpts,
-        "prompt_note": note,
-        "tone": tone,
+        "prompt_note": "Vérifiez comment ces passages illustrent ou complètent votre question.",
+        "tone": "success" if definition_payload else "info",
     }
 
 
@@ -992,6 +976,7 @@ def render_assistant_message(msg: Dict[str, Any]) -> None:
 
 
 def main() -> None:
+    st.write("TEST VERSION 2")
     st.set_page_config(
         page_title="Labo Révision & Esprit Critique — Terminale SVT",
         page_icon="🧪",
