@@ -57,6 +57,96 @@ SAMPLE_DOCS: List[Dict[str, str]] = [
     },
 ]
 
+THEMES_SVT: Dict[str, Dict[str, Any]] = {
+    "Réflexes 🧠": {
+        "banner_bg": "linear-gradient(120deg, #0284c7 0%, #4f46e5 100%)",
+        "tagline": "Neurophysiologie — arc réflexe, fuseau neuromusculaire et codage en fréquence.",
+        "image_path": "assets/reflexes.png",
+        "docs": [
+            {
+                "id": "cours_reflexe_myotatique",
+                "title": "Cours — Le réflexe myotatique",
+                "content": (
+                    "Le réflexe myotatique est la contraction involontaire et rapide d'un muscle "
+                    "en réponse à son propre étirement. Le fuseau neuromusculaire détecte "
+                    "l'étirement et envoie un message nerveux sensitif vers la moelle épinière, "
+                    "qui commande en retour la contraction du muscle étiré."
+                ),
+            },
+            {
+                "id": "exp_codage_pa",
+                "title": "Données — Fréquence des potentiels d'action selon l'étirement",
+                "content": (
+                    "Lorsqu'un muscle est soumis à un étirement croissant (faible, moyen, fort), "
+                    "l'amplitude de chaque potentiel d'action reste constante mais la fréquence "
+                    "des potentiels d'action augmente. L'expérience porte sur une préparation "
+                    "isolée en laboratoire et ne montre pas le comportement global du mouvement."
+                ),
+            },
+        ],
+    },
+    "Génétique 🧬": {
+        "banner_bg": "linear-gradient(120deg, #0d9488 0%, #2563eb 100%)",
+        "tagline": "Génome & expression — allèles, mutations, épissage alternatif et régulation.",
+        "image_path": "assets/genetique.png",
+        "docs": [
+            {
+                "id": "cours_expression_genes",
+                "title": "Cours — De l'ADN au phénotype et régulation",
+                "content": (
+                    "Un gène est une séquence d'ADN pouvant exister sous plusieurs allèles. "
+                    "L'expression génétique fait intervenir la transcription, l'épissage "
+                    "alternatif et la traduction, tandis que des mécanismes épigénétiques "
+                    "modulent l'accessibilité de la chromatine sans changer la séquence d'ADN."
+                ),
+            },
+            {
+                "id": "cas_phenotype",
+                "title": "Étude de cas — Lien génotype, environnement et phénotype",
+                "content": (
+                    "Deux individus partageant le même allèle peuvent présenter des phénotypes "
+                    "différents selon l'environnement ou les marques épigénétiques. Une analyse "
+                    "sur un seul caractère ne permet pas de conclure sur l'ensemble du génome."
+                ),
+            },
+        ],
+    },
+    "Géologie ⛰️": {
+        "banner_bg": "linear-gradient(120deg, #b45309 0%, #7c2d12 100%)",
+        "tagline": "Géologie continentale — Moho, isostasie, racine crustale et collision.",
+        "image_path": "assets/geologie.png",
+        "docs": [
+            {
+                "id": "cours_collision_isostasie",
+                "title": "Cours — Collision continentale et équilibre isostatique",
+                "content": (
+                    "La collision continentale entraîne un épaississement de la croûte "
+                    "continentale et la formation d'une racine crustale en profondeur. "
+                    "L'isostasie décrit l'équilibre mécanique entre la lithosphère et "
+                    "l'asthénosphère sous-jacente, repéré notamment par la profondeur du Moho."
+                ),
+            },
+            {
+                "id": "donnees_sismiques",
+                "title": "Données — Profil sismique et relief de surface",
+                "content": (
+                    "Les mesures de vitesses des ondes sismiques permettent de localiser le Moho "
+                    "à plus de 40-50 km sous certaines chaînes récentes. Ces profils ponctuels "
+                    "doivent être croisés avec d'autres mesures pour reconstituer l'histoire complète."
+                ),
+            },
+        ],
+    },
+    "Climat 🌍": {
+        "banner_bg": "linear-gradient(120deg, #15803d 0%, #0f766e 100%)",
+        "tagline": "Climat & transition — albédo, effet de serre, paléoclimats et mix énergétique.",
+        "image_path": "assets/climat.png",
+        "docs": SAMPLE_DOCS,
+    },
+}
+
+DEFAULT_THEME = "Climat 🌍"
+
 QUICK_PROMPTS: Dict[str, Dict[str, str]] = {
     "esprit_critique": {
         "button": "🔍 Esprit critique",
@@ -81,27 +171,6 @@ QUICK_PROMPTS: Dict[str, Dict[str, str]] = {
             "et ce qu'ils ne permettent pas de conclure."
         ),
         "mode": "data_limits",
-    },
-}
-
-AMBIANCES: Dict[str, Dict[str, str]] = {
-    "Labo SVT 🧪": {
-        "banner_bg": "linear-gradient(120deg, #0f766e 0%, #1d4ed8 100%)",
-        "card_bg": "#f0fdfa",
-        "card_border": "#0d9488",
-        "tagline": "Mode exploration active — vérifie toujours le texte source avant de conclure.",
-    },
-    "Néon Sciences ⚡": {
-        "banner_bg": "linear-gradient(120deg, #4f46e5 0%, #9333ea 100%)",
-        "card_bg": "#eef2ff",
-        "card_border": "#4f46e5",
-        "tagline": "Défis & esprit critique — repère les nuances, les limites et les oublis.",
-    },
-    "Campus Nature 🌿": {
-        "banner_bg": "linear-gradient(120deg, #15803d 0%, #0e7490 100%)",
-        "card_bg": "#f0fdf4",
-        "card_border": "#16a34a",
-        "tagline": "Révision posée — croise les définitions SVT avec les documents du chapitre.",
     },
 }
 
@@ -325,9 +394,16 @@ def extract_text_from_upload(uploaded_file) -> str:
     return _clean_line_breaks(raw)
 
 
-def sanitize_documents(raw_docs: Any) -> List[Dict[str, str]]:
+def get_theme_docs(theme_name: str) -> List[Dict[str, str]]:
+    theme = THEMES_SVT.get(theme_name, THEMES_SVT[DEFAULT_THEME])
+    raw_docs = theme.get("docs", SAMPLE_DOCS)
+    return [dict(d) for d in raw_docs]
+
+
+def sanitize_documents(raw_docs: Any, fallback_docs: Optional[List[Dict[str, str]]] = None) -> List[Dict[str, str]]:
+    default_list = fallback_docs if fallback_docs else [dict(d) for d in SAMPLE_DOCS]
     if not isinstance(raw_docs, list):
-        return [dict(d) for d in SAMPLE_DOCS]
+        return [dict(d) for d in default_list]
     valid: List[Dict[str, str]] = []
     for d in raw_docs:
         if (
@@ -338,7 +414,7 @@ def sanitize_documents(raw_docs: Any) -> List[Dict[str, str]]:
             and d["content"].strip()
         ):
             valid.append({"id": d["id"], "title": d["title"], "content": d["content"]})
-    return valid if valid else [dict(d) for d in SAMPLE_DOCS]
+    return valid if valid else [dict(d) for d in default_list]
 
 
 def build_corpus(documents: List[Dict[str, str]], active_ids: List[str]) -> List[Dict[str, Any]]:
@@ -467,20 +543,43 @@ def build_response(question: str, retrieved: List[Dict[str, Any]], mode: str = "
     return "\n\n".join(parts)
 
 
-def find_local_image(custom_path: str = "") -> Optional[Path]:
+def find_local_image(theme_name: str, custom_path: str = "") -> Optional[Path]:
+    theme = THEMES_SVT.get(theme_name, THEMES_SVT[DEFAULT_THEME])
     candidates: List[str] = []
     if custom_path.strip():
         candidates.append(custom_path.strip())
+    theme_img = str(theme.get("image_path", "")).strip()
+    if theme_img:
+        candidates.append(theme_img)
     candidates.extend(LOCAL_IMAGE_CANDIDATES)
+
+    seen = set()
     for rel in candidates:
+        if rel in seen:
+            continue
+        seen.add(rel)
         p = Path(rel)
         if p.exists() and p.is_file():
             return p
     return None
 
 
+def apply_theme(theme_name: str, reset_chat: bool = True) -> None:
+    chosen = theme_name if theme_name in THEMES_SVT else DEFAULT_THEME
+    theme_docs = get_theme_docs(chosen)
+    st.session_state.theme_name = chosen
+    st.session_state.documents = theme_docs
+    st.session_state.active_doc_ids = [d["id"] for d in theme_docs]
+    if reset_chat:
+        st.session_state.messages = []
+
+
 def init_state() -> None:
-    st.session_state.documents = sanitize_documents(st.session_state.get("documents"))
+    if "theme_name" not in st.session_state or st.session_state.theme_name not in THEMES_SVT:
+        st.session_state.theme_name = DEFAULT_THEME
+
+    theme_docs = get_theme_docs(st.session_state.theme_name)
+    st.session_state.documents = sanitize_documents(st.session_state.get("documents"), fallback_docs=theme_docs)
     valid_ids = {d["id"] for d in st.session_state.documents}
     raw_active = st.session_state.get("active_doc_ids")
     if not isinstance(raw_active, list):
@@ -492,8 +591,6 @@ def init_state() -> None:
         st.session_state.messages = []
     if "pending_turn" not in st.session_state:
         st.session_state.pending_turn = None
-    if "ambiance" not in st.session_state or st.session_state.ambiance not in AMBIANCES:
-        st.session_state.ambiance = "Labo SVT 🧪"
     if "image_path" not in st.session_state:
         st.session_state.image_path = ""
 
@@ -563,16 +660,21 @@ def main() -> None:
     init_state()
 
     with st.sidebar:
-        st.header("🎨 Ambiance & Visuel")
-        st.session_state.ambiance = st.selectbox(
-            "Style d'affichage",
-            options=list(AMBIANCES.keys()),
-            index=list(AMBIANCES.keys()).index(st.session_state.ambiance),
+        st.header("🎨 Thème & Ambiance")
+        theme_options = list(THEMES_SVT.keys())
+        selected_theme = st.selectbox(
+            "Chapitre / thème visuel",
+            options=theme_options,
+            index=theme_options.index(st.session_state.theme_name),
         )
+        if selected_theme != st.session_state.theme_name:
+            apply_theme(selected_theme, reset_chat=True)
+            st.rerun()
+
         st.session_state.image_path = st.text_input(
             "Image locale (optionnel)",
             value=st.session_state.image_path,
-            placeholder="ex. assets/banner_svt.png",
+            placeholder="ex. assets/reflexes.png",
         )
 
         st.divider()
@@ -619,37 +721,36 @@ def main() -> None:
                 st.rerun()
 
         st.divider()
-        if st.button("Réinitialiser les documents de démo"):
-            st.session_state.documents = [dict(d) for d in SAMPLE_DOCS]
-            st.session_state.active_doc_ids = [d["id"] for d in SAMPLE_DOCS]
+        if st.button("Réinitialiser les documents du thème"):
+            apply_theme(st.session_state.theme_name, reset_chat=False)
             st.rerun()
 
         if st.button("Effacer la conversation"):
             st.session_state.messages = []
             st.rerun()
 
-    style = AMBIANCES[st.session_state.ambiance]
+    current_theme = THEMES_SVT[st.session_state.theme_name]
     st.markdown(
         f"""
         <div style="
-            background: {style['banner_bg']};
+            background: {current_theme['banner_bg']};
             color: white;
             padding: 1.1rem 1.4rem;
             border-radius: 14px;
             margin-bottom: 0.9rem;
         ">
             <div style="font-size: 1.45rem; font-weight: 700;">
-                🧪 Labo de révision &amp; esprit critique — Terminale
+                🧪 Labo SVT — {st.session_state.theme_name}
             </div>
             <div style="font-size: 0.95rem; opacity: 0.95; margin-top: 0.25rem;">
-                {style['tagline']}
+                {current_theme['tagline']}
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    local_img = find_local_image(st.session_state.image_path)
+    local_img = find_local_image(st.session_state.theme_name, st.session_state.image_path)
     if local_img is not None:
         st.image(str(local_img), caption=f"Illustration locale : {local_img.name}", use_container_width=True)
 
